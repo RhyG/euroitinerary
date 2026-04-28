@@ -1,0 +1,50 @@
+import Database, { type Database as DbType } from "better-sqlite3";
+import path from "node:path";
+import fs from "node:fs";
+
+const dbPath = process.env.DATABASE_PATH ?? "./data/app.db";
+fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+
+export const db: DbType = new Database(dbPath);
+db.pragma("journal_mode = WAL");
+db.pragma("foreign_keys = ON");
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS day (
+    id TEXT PRIMARY KEY,
+    date TEXT NOT NULL UNIQUE,
+    location TEXT NOT NULL,
+    position INTEGER NOT NULL DEFAULT 0
+  );
+
+  CREATE TABLE IF NOT EXISTS activity (
+    id TEXT PRIMARY KEY,
+    day_id TEXT NOT NULL REFERENCES day(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    category TEXT NOT NULL DEFAULT 'Other',
+    location_label TEXT,
+    lat REAL,
+    lon REAL,
+    place_id TEXT,
+    opening_hours TEXT,
+    best_visit_time TEXT,
+    booking_time TEXT,
+    requires_ticket INTEGER NOT NULL DEFAULT 0,
+    ticket_purchased INTEGER NOT NULL DEFAULT 0,
+    link TEXT,
+    notes TEXT,
+    completed INTEGER NOT NULL DEFAULT 0,
+    position INTEGER NOT NULL DEFAULT 0
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_activity_day ON activity(day_id);
+  CREATE UNIQUE INDEX IF NOT EXISTS uniq_activity_natural ON activity(day_id, name);
+`);
+
+const cols = db
+  .prepare<[], { name: string }>("PRAGMA table_info(activity)")
+  .all()
+  .map((c) => c.name);
+if (!cols.includes("photo_name")) {
+  db.exec("ALTER TABLE activity ADD COLUMN photo_name TEXT");
+}

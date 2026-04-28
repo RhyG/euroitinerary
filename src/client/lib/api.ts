@@ -1,0 +1,77 @@
+import type {
+  Activity,
+  ActivityCreate,
+  ActivityUpdate,
+  Day,
+} from "@shared/types";
+
+async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, {
+    ...init,
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      ...(init?.headers ?? {}),
+    },
+  });
+  if (res.status === 401) {
+    throw new ApiError("Unauthorized", 401);
+  }
+  if (!res.ok) {
+    let detail = "";
+    try {
+      detail = JSON.stringify(await res.json());
+    } catch {
+      detail = res.statusText;
+    }
+    throw new ApiError(detail, res.status);
+  }
+  if (res.status === 204) return undefined as T;
+  return (await res.json()) as T;
+}
+
+export class ApiError extends Error {
+  constructor(message: string, public status: number) {
+    super(message);
+  }
+}
+
+export const api = {
+  session: () => request<{ authenticated: boolean }>("/api/session"),
+  login: (password: string) =>
+    request<{ ok: true }>("/api/login", {
+      method: "POST",
+      body: JSON.stringify({ password }),
+    }),
+  logout: () => request<{ ok: true }>("/api/logout", { method: "POST" }),
+  days: () => request<Day[]>("/api/days"),
+  day: (date: string) => request<Day>(`/api/days/${date}`),
+  createActivity: (input: ActivityCreate) =>
+    request<Activity>("/api/activities", {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+  updateActivity: (id: string, patch: ActivityUpdate) =>
+    request<Activity>(`/api/activities/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(patch),
+    }),
+  deleteActivity: (id: string) =>
+    request<{ ok: true }>(`/api/activities/${id}`, { method: "DELETE" }),
+  reorder: (date: string, ids: string[]) =>
+    request<{ ok: true }>("/api/activities/reorder", {
+      method: "POST",
+      body: JSON.stringify({ date, ids }),
+    }),
+};
+
+export function photoUrl(activityId: string, w = 800, h = 400): string {
+  return `/api/photo/${activityId}.jpg?w=${w}&h=${h}`;
+}
+
+export function appleMapsUrl(query: string, lat?: number | null, lon?: number | null): string {
+  if (lat != null && lon != null) {
+    return `https://maps.apple.com/?ll=${lat},${lon}&q=${encodeURIComponent(query)}`;
+  }
+  return `https://maps.apple.com/?q=${encodeURIComponent(query)}`;
+}

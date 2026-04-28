@@ -1,0 +1,167 @@
+import { Hono } from "hono";
+import { z } from "zod";
+import {
+  activityCreateSchema,
+  activityUpdateSchema,
+  reorderSchema,
+} from "../../shared/types.js";
+import {
+  checkPassword,
+  clearSession,
+  isAuthenticated,
+  issueSession,
+  requireAuth,
+} from "../lib/auth.js";
+import {
+  createActivity,
+  deleteActivity,
+  getActivity,
+  getAllDays,
+  getDayByDate,
+  reorderDay,
+  setActivityCoords,
+  setActivityPhotoName,
+  updateActivity,
+} from "../lib/repo.js";
+import {
+  fetchPhotoBytes,
+  fetchPhotoName,
+  geocode,
+} from "../lib/places.js";
+
+const api = new Hono();
+
+api.post("/login", async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  const parsed = z.object({ password: z.string().min(1) }).safeParse(body);
+  if (!parsed.success) return c.json({ error: "invalid" }, 400);
+  if (!checkPassword(parsed.data.password)) {
+    return c.json({ error: "invalid" }, 401);
+  }
+  issueSession(c);
+  return c.json({ ok: true });
+});
+
+api.post("/logout", (c) => {
+  clearSession(c);
+  return c.json({ ok: true });
+});
+
+api.get("/session", (c) => {
+  return c.json({ authenticated: isAuthenticated(c) });
+});
+
+api.use("/days/*", requireAuth);
+api.use("/activities/*", requireAuth);
+api.use("/activities", requireAuth);
+api.use("/photo/*", requireAuth);
+api.use("/geocode", requireAuth);
+
+api.get("/days", (c) => c.json(getAllDays()));
+
+api.get("/days/:date", (c) => {
+  const day = getDayByDate(c.req.param("date"));
+  if (!day) return c.json({ error: "not_found" }, 404);
+  return c.json(day);
+});
+
+api.post("/activities", async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  const parsed = activityCreateSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ error: "invalid", issues: parsed.error.issues }, 400);
+  }
+  const activity = createActivity(parsed.data);
+  void backgroundGeocode(activity.id, activity.locationLabel ?? activity.name, activity.location);
+  return c.json(activity, 201);
+});
+
+api.patch("/activities/:id", async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  const parsed = activityUpdateSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ error: "invalid", issues: parsed.error.issues }, 400);
+  }
+  const updated = updateActivity(c.req.param("id"), parsed.data);
+  if (!updated) return c.json({ error: "not_found" }, 404);
+  if (parsed.data.locationLabel !== undefined || parsed.data.name !== undefined) {
+    void backgroundGeocode(updated.id, updated.locationLabel ?? updated.name, updated.location);
+  }
+  return c.json(updated);
+});
+
+api.delete("/activities/:id", (c) => {
+  const ok = deleteActivity(c.req.param("id"));
+  if (!ok) return c.json({ error: "not_found" }, 404);
+  return c.json({ ok: true });
+});
+
+api.post("/activities/reorder", async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  const parsed = reorderSchema.safeParse(body);
+  if (!parsed.success) return c.json({ error: "invalid" }, 400);
+  reorderDay(parsed.data.date, parsed.data.ids);
+  return c.json({ ok: true });
+});
+
+api.get("/photo/:id{.+\\.jpg}", async (c) => {
+  const raw = c.req.param("id") ?? "";
+  const id = raw.replace(/\.jpg$/, "");
+  const activity = getActivity(id);
+  if (!activity || !activity.photoName) {
+    return c.json({ error: "no_photo" }, 404);
+  }
+  const w = parseInt(c.req.query("w") ?? "800", 10);
+  const h = parseInt(c.req.query("h") ?? "400", 10);
+  const photo = await fetchPhotoBytes({
+    photoName: activity.photoName,
+    maxWidthPx: Math.min(Math.max(w, 100), 4800),
+    maxHeightPx: Math.min(Math.max(h, 100), 4800),
+  });
+  if (!photo) return c.json({ error: "photo_failed" }, 502);
+  return new Response(new Uint8Array(photo.bytes), {
+    status: 200,
+    headers: {
+      "Content-Type": photo.contentType,
+      "Cache-Control": "public, max-age=2592000, immutable",
+    },
+  });
+});
+
+api.post("/geocode", async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  const parsed = z
+    .object({ id: z.string().min(1) })
+    .safeParse(body);
+  if (!parsed.success) return c.json({ error: "invalid" }, 400);
+  const activity = getActivity(parsed.data.id);
+  if (!activity) return c.json({ error: "not_found" }, 404);
+  const result = await geocode(
+    activity.locationLabel ?? activity.name,
+    activity.location,
+  );
+  if (!result) return c.json({ error: "not_found" }, 404);
+  setActivityCoords(activity.id, result.lat, result.lon, result.placeId);
+  let photoName: string | null = null;
+  if (result.placeId) {
+    photoName = await fetchPhotoName(result.placeId);
+    if (photoName) setActivityPhotoName(activity.id, photoName);
+  }
+  return c.json({ ok: true, ...result, photoName });
+});
+
+async function backgroundGeocode(id: string, query: string, city: string): Promise<void> {
+  try {
+    const result = await geocode(query, city);
+    if (!result) return;
+    setActivityCoords(id, result.lat, result.lon, result.placeId);
+    if (result.placeId) {
+      const photoName = await fetchPhotoName(result.placeId);
+      if (photoName) setActivityPhotoName(id, photoName);
+    }
+  } catch {
+    // silent skip per design
+  }
+}
+
+export default api;

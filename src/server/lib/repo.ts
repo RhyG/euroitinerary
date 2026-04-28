@@ -1,0 +1,317 @@
+import { nanoid } from "nanoid";
+import { db } from "./db.js";
+import type {
+  Activity,
+  ActivityCreate,
+  ActivityUpdate,
+  Day,
+} from "../../shared/types.js";
+
+interface ActivityRow {
+  id: string;
+  day_id: string;
+  name: string;
+  category: string;
+  location_label: string | null;
+  lat: number | null;
+  lon: number | null;
+  place_id: string | null;
+  photo_name: string | null;
+  opening_hours: string | null;
+  best_visit_time: string | null;
+  booking_time: string | null;
+  requires_ticket: number;
+  ticket_purchased: number;
+  link: string | null;
+  notes: string | null;
+  completed: number;
+  position: number;
+  date: string;
+  location: string;
+}
+
+interface DayRow {
+  id: string;
+  date: string;
+  location: string;
+  position: number;
+}
+
+function rowToActivity(row: ActivityRow): Activity {
+  return {
+    id: row.id,
+    dayId: row.day_id,
+    date: row.date,
+    location: row.location,
+    name: row.name,
+    category: row.category as Activity["category"],
+    locationLabel: row.location_label,
+    lat: row.lat,
+    lon: row.lon,
+    placeId: row.place_id,
+    photoName: row.photo_name,
+    openingHours: row.opening_hours,
+    bestVisitTime: row.best_visit_time,
+    bookingTime: row.booking_time,
+    requiresTicket: !!row.requires_ticket,
+    ticketPurchased: !!row.ticket_purchased,
+    link: row.link,
+    notes: row.notes,
+    completed: !!row.completed,
+    position: row.position,
+  };
+}
+
+function ensureDay(date: string, location: string): DayRow {
+  const existing = db
+    .prepare<[string], DayRow>("SELECT * FROM day WHERE date = ?")
+    .get(date);
+  if (existing) {
+    if (location && existing.location !== location) {
+      db.prepare("UPDATE day SET location = ? WHERE id = ?").run(
+        location,
+        existing.id,
+      );
+      existing.location = location;
+    }
+    return existing;
+  }
+  const id = nanoid(10);
+  const maxPos = (
+    db.prepare("SELECT COALESCE(MAX(position), -1) AS p FROM day").get() as {
+      p: number;
+    }
+  ).p;
+  db.prepare(
+    "INSERT INTO day (id, date, location, position) VALUES (?, ?, ?, ?)",
+  ).run(id, date, location, maxPos + 1);
+  return { id, date, location, position: maxPos + 1 };
+}
+
+export function getAllDays(): Day[] {
+  const days = db
+    .prepare<[], DayRow>("SELECT * FROM day ORDER BY date ASC")
+    .all();
+  const activities = db
+    .prepare<[], ActivityRow>(
+      `SELECT a.*, d.date AS date, d.location AS location
+       FROM activity a JOIN day d ON d.id = a.day_id
+       ORDER BY
+         a.booking_time IS NULL,
+         a.booking_time ASC,
+         a.position ASC`,
+    )
+    .all();
+  const byDay = new Map<string, Activity[]>();
+  for (const row of activities) {
+    const list = byDay.get(row.day_id) ?? [];
+    list.push(rowToActivity(row));
+    byDay.set(row.day_id, list);
+  }
+  return days.map((d) => ({
+    id: d.id,
+    date: d.date,
+    location: d.location,
+    position: d.position,
+    activities: byDay.get(d.id) ?? [],
+  }));
+}
+
+export function getDayByDate(date: string): Day | null {
+  const day = db
+    .prepare<[string], DayRow>("SELECT * FROM day WHERE date = ?")
+    .get(date);
+  if (!day) return null;
+  const activities = db
+    .prepare<[string], ActivityRow>(
+      `SELECT a.*, d.date AS date, d.location AS location
+       FROM activity a JOIN day d ON d.id = a.day_id
+       WHERE a.day_id = ?
+       ORDER BY a.booking_time IS NULL, a.booking_time ASC, a.position ASC`,
+    )
+    .all(day.id);
+  return {
+    id: day.id,
+    date: day.date,
+    location: day.location,
+    position: day.position,
+    activities: activities.map(rowToActivity),
+  };
+}
+
+export function getActivity(id: string): Activity | null {
+  const row = db
+    .prepare<[string], ActivityRow>(
+      `SELECT a.*, d.date AS date, d.location AS location
+       FROM activity a JOIN day d ON d.id = a.day_id
+       WHERE a.id = ?`,
+    )
+    .get(id);
+  return row ? rowToActivity(row) : null;
+}
+
+export function createActivity(input: ActivityCreate): Activity {
+  const day = ensureDay(input.date, input.location);
+  const id = nanoid(10);
+  const maxPos = (
+    db
+      .prepare(
+        "SELECT COALESCE(MAX(position), -1) AS p FROM activity WHERE day_id = ?",
+      )
+      .get(day.id) as { p: number }
+  ).p;
+
+  db.prepare(
+    `INSERT INTO activity
+      (id, day_id, name, category, location_label, opening_hours, best_visit_time,
+       booking_time, requires_ticket, ticket_purchased, link, notes, completed, position)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`,
+  ).run(
+    id,
+    day.id,
+    input.name,
+    input.category,
+    input.locationLabel ?? input.name,
+    input.openingHours ?? null,
+    input.bestVisitTime ?? null,
+    input.bookingTime ?? null,
+    input.requiresTicket ? 1 : 0,
+    input.ticketPurchased ? 1 : 0,
+    input.link || null,
+    input.notes ?? null,
+    maxPos + 1,
+  );
+  return getActivity(id)!;
+}
+
+export function updateActivity(
+  id: string,
+  patch: ActivityUpdate,
+): Activity | null {
+  const current = getActivity(id);
+  if (!current) return null;
+
+  let dayId: string | undefined;
+  if (patch.date || patch.location) {
+    const date = patch.date ?? current.date;
+    const location = patch.location ?? current.location;
+    dayId = ensureDay(date, location).id;
+  }
+
+  const sets: string[] = [];
+  const params: (string | number | null)[] = [];
+  const map: Record<string, [string, unknown]> = {
+    name: ["name", patch.name],
+    category: ["category", patch.category],
+    locationLabel: ["location_label", patch.locationLabel],
+    openingHours: ["opening_hours", patch.openingHours],
+    bestVisitTime: ["best_visit_time", patch.bestVisitTime],
+    bookingTime: ["booking_time", patch.bookingTime],
+    requiresTicket: [
+      "requires_ticket",
+      patch.requiresTicket === undefined
+        ? undefined
+        : patch.requiresTicket
+          ? 1
+          : 0,
+    ],
+    ticketPurchased: [
+      "ticket_purchased",
+      patch.ticketPurchased === undefined
+        ? undefined
+        : patch.ticketPurchased
+          ? 1
+          : 0,
+    ],
+    link: ["link", patch.link === "" ? null : patch.link],
+    notes: ["notes", patch.notes],
+    completed: [
+      "completed",
+      patch.completed === undefined ? undefined : patch.completed ? 1 : 0,
+    ],
+  };
+  for (const [, [col, val]] of Object.entries(map)) {
+    if (val !== undefined) {
+      sets.push(`${col} = ?`);
+      params.push(val as string | number | null);
+    }
+  }
+  if (dayId) {
+    sets.push("day_id = ?");
+    params.push(dayId);
+  }
+  if (sets.length > 0) {
+    params.push(id);
+    db.prepare(`UPDATE activity SET ${sets.join(", ")} WHERE id = ?`).run(
+      ...params,
+    );
+  }
+  return getActivity(id);
+}
+
+export function deleteActivity(id: string): boolean {
+  const result = db.prepare("DELETE FROM activity WHERE id = ?").run(id);
+  return result.changes > 0;
+}
+
+export function reorderDay(date: string, ids: string[]): void {
+  const day = db
+    .prepare<[string], DayRow>("SELECT * FROM day WHERE date = ?")
+    .get(date);
+  if (!day) return;
+  const tx = db.transaction((orderedIds: string[]) => {
+    const stmt = db.prepare(
+      "UPDATE activity SET position = ? WHERE id = ? AND day_id = ?",
+    );
+    orderedIds.forEach((id, idx) => stmt.run(idx, id, day.id));
+  });
+  tx(ids);
+}
+
+export function setActivityCoords(
+  id: string,
+  lat: number,
+  lon: number,
+  placeId: string | null,
+): void {
+  db.prepare(
+    "UPDATE activity SET lat = ?, lon = ?, place_id = ? WHERE id = ?",
+  ).run(lat, lon, placeId, id);
+}
+
+export function setActivityPhotoName(id: string, photoName: string | null): void {
+  db.prepare("UPDATE activity SET photo_name = ? WHERE id = ?").run(
+    photoName,
+    id,
+  );
+}
+
+export function getActivitiesNeedingPhoto(): Array<{
+  id: string;
+  placeId: string;
+}> {
+  return db
+    .prepare<[], { id: string; place_id: string }>(
+      "SELECT id, place_id FROM activity WHERE place_id IS NOT NULL AND photo_name IS NULL",
+    )
+    .all()
+    .map((r) => ({ id: r.id, placeId: r.place_id }));
+}
+
+export function findActivityByNaturalKey(
+  date: string,
+  name: string,
+): Activity | null {
+  const day = db
+    .prepare<[string], DayRow>("SELECT * FROM day WHERE date = ?")
+    .get(date);
+  if (!day) return null;
+  const row = db
+    .prepare<[string, string], ActivityRow>(
+      `SELECT a.*, d.date AS date, d.location AS location
+       FROM activity a JOIN day d ON d.id = a.day_id
+       WHERE a.day_id = ? AND a.name = ?`,
+    )
+    .get(day.id, name);
+  return row ? rowToActivity(row) : null;
+}

@@ -1,0 +1,31 @@
+Day,Attraction/Activity,Category,Location,Opening Hours,Best Visit Time,Requires Ticket,Ticket Purchased,Link,Notes
+Thu 11 Jun,Piazza di Santa Maria,Piazza,,,,FALSE,FALSE,,
+,Cross Ponte Sisto,Historical,,,,FALSE,FALSE,,
+,Pantheon,Historical,Pantheon,18:00,Booked for 18:00,TRUE,TRUE,,
+,Walk to Piazza Navona,Piazza,Piazza Navona,,,FALSE,FALSE,,
+,Dinner at Trattoria dei Coronari,Food,Trattoria dei Coronari,,,FALSE,FALSE,,
+,Drinks at Jerry Bar or Football Pub,Food,,,,FALSE,FALSE,,
+Fri 12 Jun,Castel Sant’Angelo,Museum,Castel Sant'Angelo,9:15,Ticket for 9:15,TRUE,TRUE,,
+,Cross the Ponte Sant’Angelo,Historical,,,,FALSE,FALSE,,
+,Lunch nearby,Food,,,,FALSE,FALSE,,Quick snach
+,Vatican + Sistine Chapel tour,Museum,Vatican Museums,13:30,Ticket for 13:30,TRUE,TRUE,,Tour - arrive 10 minutes early
+,St. Peter’s Basilica,Historical,St Peter's Basilica,16:00,Booked for 16:00,TRUE,TRUE,,
+Sat 13 Jun,Baths of Caracalla,Historical,Baths of Caracalla,~9am,Morning,FALSE,FALSE,,
+,Circus Maximus,Historical,Circus Maximus,,,FALSE,FALSE,,
+,Testaccio Food and Wine tour,Food,,10:30,,FALSE,FALSE,,
+,Borghese Museum,Museum,Piazzale Scipione Borghese,Ticket booked for 15:35,,TRUE,TRUE,,
+,Basilica di San Clemente,Historical,Basilica di San Clemente,,,FALSE,FALSE,,
+,Santi Quattro Coronati,Historical,Santi Quattro Coronati,,,FALSE,FALSE,,
+,Walk the Appian Way (Via Appia Antica),Historical,,,,FALSE,FALSE,,
+,Baths of Diocletian or Aventine Hill,Historical,Aventine Hill,,,FALSE,FALSE,,
+Sun 14 Jun,Colloseum,Historical,Colosseum,8:30am,8:15am,TRUE,FALSE,https://www.colosseumdiroma-tickets.com/en/?gad_campaignid=21797867411&gbraid=0AAAAA-TVmo4n10gA9_--hN0Us47SjnznX,
+,Roman Forum,Historical,Roman Forum,9am,Visit right after Colloseum,TRUE,FALSE,,Combined with Colloseum
+,Palatine Hills,Historical,Palatine Hill,9am,Visit right after Colloseum,TRUE,FALSE,,Combined with Colloseum
+,Capitoline Hill and Museums,Museum,Capitoline Hill,~10am,Late morning,TRUE,FALSE,,Can be skipped if buggered
+,Piazza Venezia,Piazza,Piazza Venezia,,,FALSE,FALSE,,
+,Campo de’ Fiori for dinner,Food,Campo de' Fiori,,,FALSE,FALSE,,Book a nice dinner here
+,,,,,,FALSE,FALSE,,
+,,,,,,FALSE,FALSE,,
+,,,,,,FALSE,FALSE,,
+,,,,,,FALSE,FALSE,,
+,,,,,,FALSE,FALSE,,
