@@ -16,13 +16,13 @@ export const CATEGORY_META: Record<
   Category,
   { emoji: string; color: string; bg: string; ring: string }
 > = {
-  Historical: { emoji: "🏛️", color: "text-amber-300", bg: "bg-amber-500/10", ring: "ring-amber-500/30" },
-  Museum: { emoji: "🖼️", color: "text-violet-300", bg: "bg-violet-500/10", ring: "ring-violet-500/30" },
-  Food: { emoji: "🍝", color: "text-rose-300", bg: "bg-rose-500/10", ring: "ring-rose-500/30" },
-  Piazza: { emoji: "⛲", color: "text-emerald-300", bg: "bg-emerald-500/10", ring: "ring-emerald-500/30" },
-  Transit: { emoji: "🚆", color: "text-sky-300", bg: "bg-sky-500/10", ring: "ring-sky-500/30" },
-  Hotel: { emoji: "🛏️", color: "text-indigo-300", bg: "bg-indigo-500/10", ring: "ring-indigo-500/30" },
-  Other: { emoji: "📍", color: "text-slate-300", bg: "bg-slate-500/10", ring: "ring-slate-500/30" },
+  Historical: { emoji: "🏛️", color: "text-amber-700", bg: "bg-amber-50", ring: "ring-amber-200" },
+  Museum: { emoji: "🖼️", color: "text-violet-700", bg: "bg-violet-50", ring: "ring-violet-200" },
+  Food: { emoji: "🍝", color: "text-rose-700", bg: "bg-rose-50", ring: "ring-rose-200" },
+  Piazza: { emoji: "⛲", color: "text-emerald-700", bg: "bg-emerald-50", ring: "ring-emerald-200" },
+  Transit: { emoji: "🚆", color: "text-sky-700", bg: "bg-sky-50", ring: "ring-sky-200" },
+  Hotel: { emoji: "🛏️", color: "text-indigo-700", bg: "bg-indigo-50", ring: "ring-indigo-200" },
+  Other: { emoji: "📍", color: "text-stone-700", bg: "bg-stone-50", ring: "ring-stone-200" },
 };
 
 export function normalizeCategory(raw: string | null | undefined): Category {
@@ -44,6 +44,8 @@ export const activityCreateSchema = z.object({
   openingHours: z.string().nullish(),
   bestVisitTime: z.string().nullish(),
   bookingTime: z.string().regex(TimeRegex).nullish(),
+  arrivalTime: z.string().regex(TimeRegex).nullish(),
+  bookingRef: z.string().nullish(),
   requiresTicket: z.boolean().default(false),
   ticketPurchased: z.boolean().default(false),
   link: z.string().url().nullish().or(z.literal("")),
@@ -80,6 +82,8 @@ export interface Activity {
   openingHours: string | null;
   bestVisitTime: string | null;
   bookingTime: string | null;
+  arrivalTime: string | null;
+  bookingRef: string | null;
   requiresTicket: boolean;
   ticketPurchased: boolean;
   link: string | null;

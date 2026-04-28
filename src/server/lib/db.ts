@@ -48,3 +48,9 @@ const cols = db
 if (!cols.includes("photo_name")) {
   db.exec("ALTER TABLE activity ADD COLUMN photo_name TEXT");
 }
+if (!cols.includes("arrival_time")) {
+  db.exec("ALTER TABLE activity ADD COLUMN arrival_time TEXT");
+}
+if (!cols.includes("booking_ref")) {
+  db.exec("ALTER TABLE activity ADD COLUMN booking_ref TEXT");
+}

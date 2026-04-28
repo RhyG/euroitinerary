@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { parseCsv } from "./csv.js";
+import { parseCsv, parseTravelCsv } from "./csv.js";
 import {
   createActivity,
   findActivityByNaturalKey,
@@ -32,8 +32,10 @@ export async function autoImportFromDataDir(): Promise<void> {
 
   for (const file of files) {
     const fullPath = path.join(CSV_DIR, file);
-    const city = cityFromFilename(file);
-    const { activities, warnings } = parseCsv(fullPath, city, TRIP_YEAR);
+    const isTravel = file.toLowerCase() === "travel.csv";
+    const { activities, warnings } = isTravel
+      ? parseTravelCsv(fullPath, TRIP_YEAR)
+      : parseCsv(fullPath, cityFromFilename(file), TRIP_YEAR);
     for (const w of warnings) {
       console.warn(`[seed:${file}] ${w}`);
     }
@@ -45,11 +47,13 @@ export async function autoImportFromDataDir(): Promise<void> {
       }
       const created = createActivity(a);
       inserted++;
-      newIds.push({
-        id: created.id,
-        query: created.locationLabel ?? created.name,
-        city: created.location,
-      });
+      if (!isTravel) {
+        newIds.push({
+          id: created.id,
+          query: created.locationLabel ?? created.name,
+          city: created.location,
+        });
+      }
     }
   }
 

@@ -20,3 +20,4 @@ export function formatDayPill(iso: string): { weekday: string; day: string } {
   const d = parseISO(iso);
   return { weekday: format(d, "EEE"), day: format(d, "d") };
 }
+

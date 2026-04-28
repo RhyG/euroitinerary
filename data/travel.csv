@@ -1,0 +1,18 @@
+Starting location,Final destination,Type,Details,Departure time,Arrival time,Status,Notes
+Brisbane,Dubai,Flight,Ref FWM2PF,10 Jun - 21:00,11 Jun - 05:20,Booked,
+Dubai,Rome,Flight,Ref FWM2PF,11 Jun - 09:10,11 Jun - 13:25,Booked,
+Rome,Montepulciano,Train,"Roma Termini to Chiusi-Chianciano Terme
+Taxi from Chiusi to Airbnb",15 Jun - 10:20,15 Jun - 12:08,Booked,
+Montepulciano,Florence,Train,"Chiusi-Chianciano Terme to Firenze Rifredi
+Taxi from station to Airbnb",18 Jun - 12:10,18 Jun - 13:30,Booked,
+Florence,Athens,Flight,"Ref 72OP9U
+Florence > Zurich LX 1683
+Zurich > Athens LX 1830",21 Jun - 06:30,21 Jun - 13:10,Booked,72OP9U
+Athens,Paros,Flight,"Ref 7JXESQ
+Flight OA066",24 Jun - 11:15,24 Jun - 12:05,Booked,7JXESQ
+Paros,Milos,Ferry,Seajet ferry ref 1112QIVEM,26 Jun - 10:10,26 Jun - 12:00,Booked,Check in day before
+Milos,Santorini,Ferry,Seajet ferry ref 1112QIVEL,29 Jun - 11:45,29 Jun - 14:15,Booked,Check in day before
+Santorini,Athens,Flight,"Ref 9ZYH69
+Flight A3349",03 Jul - 09:20,03 Jul - 10:10,Booked,
+Athens,Dubai,Flight,Flight,03 Jul - 18:05,03 Jul - 23:35,Booked,FWM2PF
+Dubai,Brisbane,Flight,Flight,04 Jul - 02:30,04 Jul - 22:20,Booked,FWM2PF

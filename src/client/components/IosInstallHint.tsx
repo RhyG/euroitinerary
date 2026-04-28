@@ -34,11 +34,11 @@ export function IosInstallHint() {
   if (!show) return null;
 
   return (
-    <div className="fixed bottom-24 left-4 right-4 z-30 rounded-2xl border border-slate-700 bg-slate-900/95 p-4 shadow-2xl">
+    <div className="fixed bottom-24 left-4 right-4 z-30 rounded-2xl border border-stone-200 bg-white/95 p-4 shadow-2xl shadow-stone-400/30">
       <div className="flex items-start gap-3">
-        <div className="flex-1 text-sm text-slate-200">
+        <div className="flex-1 text-sm text-stone-800">
           <p className="font-medium">Install on home screen</p>
-          <p className="mt-0.5 text-xs text-slate-400">
+          <p className="mt-0.5 text-xs text-stone-600">
             Tap <Share size={12} className="inline align-text-top" /> Share, then
             “Add to Home Screen”.
           </p>
@@ -49,7 +49,7 @@ export function IosInstallHint() {
             localStorage.setItem(HIDE_KEY, "1");
             setShow(false);
           }}
-          className="rounded-full p-1 text-slate-500 hover:text-slate-200"
+          className="rounded-full p-1 text-stone-500 hover:text-stone-800"
           aria-label="Dismiss"
         >
           <X size={16} />

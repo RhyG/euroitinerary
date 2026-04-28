@@ -34,6 +34,8 @@ interface FormState {
   openingHours: string;
   bestVisitTime: string;
   bookingTime: string;
+  arrivalTime: string;
+  bookingRef: string;
   requiresTicket: boolean;
   ticketPurchased: boolean;
   link: string;
@@ -50,6 +52,8 @@ function fromActivity(a: Activity): FormState {
     openingHours: a.openingHours ?? "",
     bestVisitTime: a.bestVisitTime ?? "",
     bookingTime: a.bookingTime ?? "",
+    arrivalTime: a.arrivalTime ?? "",
+    bookingRef: a.bookingRef ?? "",
     requiresTicket: a.requiresTicket,
     ticketPurchased: a.ticketPurchased,
     link: a.link ?? "",
@@ -67,6 +71,8 @@ function toCreatePayload(f: FormState): ActivityCreate {
     openingHours: f.openingHours.trim() || null,
     bestVisitTime: f.bestVisitTime.trim() || null,
     bookingTime: f.bookingTime || null,
+    arrivalTime: f.arrivalTime || null,
+    bookingRef: f.bookingRef.trim() || null,
     requiresTicket: f.requiresTicket,
     ticketPurchased: f.requiresTicket ? f.ticketPurchased : false,
     link: f.link.trim() || undefined,
@@ -91,6 +97,8 @@ export function ActivitySheet(props: Props) {
       openingHours: "",
       bestVisitTime: "",
       bookingTime: "",
+      arrivalTime: "",
+      bookingRef: "",
       requiresTicket: false,
       ticketPurchased: false,
       link: "",
@@ -140,15 +148,15 @@ export function ActivitySheet(props: Props) {
         className="absolute inset-0 bg-black/60 backdrop-blur-sm"
         onClick={props.onClose}
       />
-      <div className="relative z-10 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border-t border-slate-800 bg-slate-950 sm:max-h-[85dvh] sm:max-w-lg sm:rounded-3xl sm:border">
-        <div className="flex shrink-0 items-center justify-between border-b border-slate-800 px-5 py-3">
-          <h2 className="text-lg font-semibold">
+      <div className="relative z-10 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border-t border-stone-200 bg-shore sm:max-h-[85dvh] sm:max-w-lg sm:rounded-3xl sm:border">
+        <div className="flex shrink-0 items-center justify-between border-b border-stone-200 px-5 py-3">
+          <h2 className="text-lg font-semibold text-stone-900">
             {props.mode === "edit" ? "Edit activity" : "Add activity"}
           </h2>
           <button
             type="button"
             onClick={props.onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:text-slate-200"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-stone-500 hover:text-stone-800"
           >
             <X size={18} />
           </button>
@@ -201,8 +209,8 @@ export function ActivitySheet(props: Props) {
                   className={cn(
                     "rounded-full px-3 py-1 text-xs font-medium transition",
                     form.category === c
-                      ? "bg-accent text-slate-950"
-                      : "bg-slate-800 text-slate-300",
+                      ? "bg-accent text-white"
+                      : "bg-stone-200 text-stone-700",
                   )}
                 >
                   {c}
@@ -223,55 +231,95 @@ export function ActivitySheet(props: Props) {
             />
           </Field>
 
-          <div className="grid grid-cols-3 gap-3">
-            <Field label="Booking time">
-              <input
-                type="time"
-                value={form.bookingTime}
-                onChange={(e) =>
-                  setForm({ ...form, bookingTime: e.target.value })
-                }
-                className={inputCls}
-              />
-            </Field>
-            <Field label="Best visit">
-              <input
-                type="text"
-                value={form.bestVisitTime}
-                onChange={(e) =>
-                  setForm({ ...form, bestVisitTime: e.target.value })
-                }
-                className={inputCls}
-                placeholder="Morning"
-              />
-            </Field>
-            <Field label="Hours">
-              <input
-                type="text"
-                value={form.openingHours}
-                onChange={(e) =>
-                  setForm({ ...form, openingHours: e.target.value })
-                }
-                className={inputCls}
-                placeholder="9-18"
-              />
-            </Field>
-          </div>
+          {form.category === "Transit" ? (
+            <>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Departure">
+                  <input
+                    type="time"
+                    value={form.bookingTime}
+                    onChange={(e) =>
+                      setForm({ ...form, bookingTime: e.target.value })
+                    }
+                    className={inputCls}
+                  />
+                </Field>
+                <Field label="Arrival">
+                  <input
+                    type="time"
+                    value={form.arrivalTime}
+                    onChange={(e) =>
+                      setForm({ ...form, arrivalTime: e.target.value })
+                    }
+                    className={inputCls}
+                  />
+                </Field>
+              </div>
+              <Field label="Booking ref.">
+                <input
+                  type="text"
+                  value={form.bookingRef}
+                  onChange={(e) =>
+                    setForm({ ...form, bookingRef: e.target.value })
+                  }
+                  className={inputCls}
+                  placeholder="e.g. FWM2PF"
+                />
+              </Field>
+            </>
+          ) : (
+            <>
+              <div className="grid grid-cols-3 gap-3">
+                <Field label="Booking time">
+                  <input
+                    type="time"
+                    value={form.bookingTime}
+                    onChange={(e) =>
+                      setForm({ ...form, bookingTime: e.target.value })
+                    }
+                    className={inputCls}
+                  />
+                </Field>
+                <Field label="Best visit">
+                  <input
+                    type="text"
+                    value={form.bestVisitTime}
+                    onChange={(e) =>
+                      setForm({ ...form, bestVisitTime: e.target.value })
+                    }
+                    className={inputCls}
+                    placeholder="Morning"
+                  />
+                </Field>
+                <Field label="Hours">
+                  <input
+                    type="text"
+                    value={form.openingHours}
+                    onChange={(e) =>
+                      setForm({ ...form, openingHours: e.target.value })
+                    }
+                    className={inputCls}
+                    placeholder="9-18"
+                  />
+                </Field>
+              </div>
 
-          <div className="flex items-center gap-4">
-            <Toggle
-              label="Requires ticket"
-              checked={form.requiresTicket}
-              onChange={(v) => setForm({ ...form, requiresTicket: v })}
-            />
-            {form.requiresTicket && (
-              <Toggle
-                label="Purchased"
-                checked={form.ticketPurchased}
-                onChange={(v) => setForm({ ...form, ticketPurchased: v })}
-              />
-            )}
-          </div>
+              <div className="flex items-center gap-4">
+                <Toggle
+                  label="Requires ticket"
+                  checked={form.requiresTicket}
+                  onChange={(v) => setForm({ ...form, requiresTicket: v })}
+                />
+                {form.requiresTicket && (
+                  <Toggle
+                    label="Purchased"
+                    checked={form.ticketPurchased}
+                    onChange={(v) => setForm({ ...form, ticketPurchased: v })}
+                  />
+                )}
+              </div>
+            </>
+          )}
 
           <Field label="Link">
             <input
@@ -293,18 +341,18 @@ export function ActivitySheet(props: Props) {
           </Field>
 
           {save.isError && (
-            <p className="text-sm text-rose-400">Could not save</p>
+            <p className="text-sm text-rose-600">Could not save</p>
           )}
         </div>
 
-          <div className="flex shrink-0 items-center justify-between gap-2 border-t border-slate-800 px-5 py-3">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-t border-stone-200 px-5 py-3">
             {props.mode === "edit" ? (
               <button
                 type="button"
                 onClick={() => {
                   if (confirm("Delete this activity?")) remove.mutate();
                 }}
-                className="flex items-center gap-1 rounded-lg px-3 py-2 text-sm text-rose-400 hover:bg-rose-500/10"
+                className="flex items-center gap-1 rounded-lg px-3 py-2 text-sm text-rose-600 hover:bg-rose-50"
               >
                 <Trash2 size={14} />
                 Delete
@@ -315,7 +363,7 @@ export function ActivitySheet(props: Props) {
             <button
               type="submit"
               disabled={!canSave || save.isPending}
-              className="rounded-xl bg-accent px-5 py-2.5 font-semibold text-slate-950 transition active:scale-[0.98] disabled:opacity-50"
+              className="rounded-xl bg-accent px-5 py-2.5 font-semibold text-white transition active:scale-[0.98] disabled:opacity-50"
             >
               {save.isPending ? "Saving…" : "Save"}
             </button>
@@ -328,7 +376,7 @@ export function ActivitySheet(props: Props) {
 }
 
 const inputCls =
-  "w-full rounded-xl border border-slate-800 bg-slate-900 px-3 py-2.5 text-base text-slate-100 placeholder-slate-500 outline-none focus:border-accent focus:ring-1 focus:ring-accent";
+  "w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-base text-stone-900 placeholder-stone-400 outline-none focus:border-accent focus:ring-1 focus:ring-accent";
 
 function Field({
   label,
@@ -339,7 +387,7 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-xs uppercase tracking-wide text-slate-500">
+      <span className="mb-1 block text-xs uppercase tracking-wide text-stone-500">
         {label}
       </span>
       {children}
@@ -357,13 +405,13 @@ function Toggle({
   onChange: (v: boolean) => void;
 }) {
   return (
-    <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-300">
+    <label className="flex cursor-pointer items-center gap-2 text-sm text-stone-700">
       <button
         type="button"
         onClick={() => onChange(!checked)}
         className={cn(
           "relative h-5 w-9 rounded-full transition",
-          checked ? "bg-accent" : "bg-slate-700",
+          checked ? "bg-accent" : "bg-stone-300",
         )}
       >
         <span

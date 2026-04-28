@@ -25,7 +25,7 @@ export function App() {
 
   if (session.isLoading) {
     return (
-      <div className="flex h-full items-center justify-center text-slate-500">
+      <div className="flex h-full items-center justify-center text-stone-500">
         Loading…
       </div>
     );

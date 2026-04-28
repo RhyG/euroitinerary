@@ -80,14 +80,14 @@ export function DaysScreen() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-20 border-b border-slate-800/60 bg-slate-950/85 backdrop-blur">
+      <header className="sticky top-0 z-20 border-b border-stone-200 bg-shore/85 backdrop-blur">
         <div className="flex items-center justify-between px-4 pt-3">
-          <div className="text-xs uppercase tracking-widest text-slate-500">
+          <div className="text-xs uppercase tracking-widest text-stone-500">
             Eurosummer
           </div>
           <button
             onClick={() => logout.mutate()}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:text-slate-300"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-stone-500 hover:text-stone-800"
             aria-label="Log out"
           >
             <LogOut size={16} />
@@ -122,7 +122,7 @@ export function DaysScreen() {
 
       <button
         onClick={() => setAddOpen(true)}
-        className="fixed bottom-6 right-6 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-slate-950 shadow-lg shadow-accent/30 transition active:scale-95"
+        className="fixed bottom-6 right-6 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-white shadow-lg shadow-accent/30 transition active:scale-95"
         aria-label="Add activity"
       >
         <Plus size={26} />
@@ -145,12 +145,12 @@ export function DaysScreen() {
 function EmptyState({ onAdd }: { onAdd: () => void }) {
   return (
     <div className="flex h-full flex-col items-center justify-center px-6 text-center">
-      <p className="mb-4 text-slate-500">
-        Nothing here yet. Drop a CSV in <code className="text-slate-300">data/</code> or add an activity.
+      <p className="mb-4 text-stone-500">
+        Nothing here yet. Drop a CSV in <code className="text-stone-700">data/</code> or add an activity.
       </p>
       <button
         onClick={onAdd}
-        className="rounded-xl bg-accent px-4 py-2 font-semibold text-slate-950"
+        className="rounded-xl bg-accent px-4 py-2 font-semibold text-white"
       >
         Add activity
       </button>

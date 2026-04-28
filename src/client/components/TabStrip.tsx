@@ -11,14 +11,14 @@ interface Props {
 }
 
 const CITY_DOTS: Record<string, string> = {
-  Rome: "bg-amber-400",
-  Montepulciano: "bg-emerald-400",
-  Athens: "bg-sky-400",
-  Santorini: "bg-violet-400",
+  Rome: "bg-amber-500",
+  Montepulciano: "bg-emerald-600",
+  Athens: "bg-sky-600",
+  Santorini: "bg-violet-500",
 };
 
 function dotColor(location: string): string {
-  return CITY_DOTS[location] ?? "bg-slate-400";
+  return CITY_DOTS[location] ?? "bg-stone-400";
 }
 
 export function TabStrip({ days, activeIdx, today, onPick }: Props) {
@@ -51,7 +51,7 @@ export function TabStrip({ days, activeIdx, today, onPick }: Props) {
             onClick={() => onPick(idx)}
             className={cn(
               "flex min-w-[3.25rem] flex-col items-center rounded-xl px-2 py-1.5 transition",
-              isActive ? "bg-slate-800 text-slate-100" : "text-slate-400",
+              isActive ? "bg-stone-200 text-stone-900" : "text-stone-500",
               isPast && !isActive && "opacity-50",
             )}
           >

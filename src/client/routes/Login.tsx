@@ -32,11 +32,11 @@ export function LoginScreen() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-6">
       <div className="mb-10 text-center">
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-accent text-2xl font-bold text-slate-950">
+        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-accent text-2xl font-bold text-white">
           ES
         </div>
-        <h1 className="text-2xl font-semibold tracking-tight">Eurosummer</h1>
-        <p className="mt-1 text-sm text-slate-400">Italy & Greece, 2026</p>
+        <h1 className="text-2xl font-semibold tracking-tight text-stone-900">Eurosummer</h1>
+        <p className="mt-1 text-sm text-stone-600">Italy & Greece, 2026</p>
       </div>
       <form onSubmit={onSubmit} className="w-full max-w-xs space-y-3">
         <input
@@ -47,13 +47,13 @@ export function LoginScreen() {
           placeholder="Password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="w-full rounded-xl border border-slate-800 bg-slate-900 px-4 py-3 text-base text-slate-100 placeholder-slate-500 outline-none focus:border-accent focus:ring-1 focus:ring-accent"
+          className="w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-base text-stone-900 placeholder-stone-400 outline-none focus:border-accent focus:ring-1 focus:ring-accent"
         />
-        {error && <p className="text-sm text-rose-400">{error}</p>}
+        {error && <p className="text-sm text-rose-600">{error}</p>}
         <button
           type="submit"
           disabled={busy || password.length === 0}
-          className="w-full rounded-xl bg-accent px-4 py-3 text-base font-semibold text-slate-950 transition active:scale-[0.98] disabled:opacity-50"
+          className="w-full rounded-xl bg-accent px-4 py-3 text-base font-semibold text-white transition active:scale-[0.98] disabled:opacity-50"
         >
           {busy ? "…" : "Enter"}
         </button>

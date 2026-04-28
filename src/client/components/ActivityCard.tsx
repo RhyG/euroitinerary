@@ -4,7 +4,6 @@ import { CSS } from "@dnd-kit/utilities";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Check,
-  ChevronRight,
   ExternalLink,
   GripVertical,
   MapPin,
@@ -19,26 +18,29 @@ import { cn } from "../lib/cn";
 interface Props {
   activity: Activity;
   dimmed?: boolean;
+  draggable?: boolean;
   onEdit: () => void;
 }
 
-export function ActivityCard({ activity, dimmed, onEdit }: Props) {
+const CARD_HEIGHT = 124;
+
+export function ActivityCard({ activity, dimmed, draggable, onEdit }: Props) {
   const qc = useQueryClient();
   const meta = CATEGORY_META[activity.category];
 
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: activity.id });
+  const sortable = useSortable({
+    id: activity.id,
+    disabled: !draggable,
+  });
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
+    sortable;
 
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-  };
+  const style = draggable
+    ? {
+        transform: CSS.Transform.toString(transform),
+        transition,
+      }
+    : undefined;
 
   const toggle = useMutation({
     mutationFn: () =>
@@ -47,174 +49,185 @@ export function ActivityCard({ activity, dimmed, onEdit }: Props) {
   });
 
   const [imgFailed, setImgFailed] = useState(false);
-  const showPhoto = !!activity.photoName && !imgFailed;
-
+  const isTransit = activity.category === "Transit";
+  const showPhoto = !!activity.photoName && !imgFailed && !isTransit;
   const ticketWarn = activity.requiresTicket && !activity.ticketPurchased;
+  const hasTimeInfo =
+    !!activity.bookingTime ||
+    !!activity.bestVisitTime ||
+    !!activity.openingHours;
 
   return (
-    <div
-      ref={setNodeRef}
-      style={style}
+    <article
+      ref={draggable ? setNodeRef : undefined}
+      style={{ ...style, height: CARD_HEIGHT }}
       className={cn(
-        "relative rounded-2xl border bg-slate-900/80 ring-1 transition",
+        "relative flex overflow-hidden rounded-2xl border border-stone-200 bg-white ring-1 transition",
         meta.ring,
-        "border-slate-800/70",
+        isDragging && "z-10 shadow-xl shadow-stone-400/40",
         activity.completed && "opacity-60",
-        isDragging && "z-10 shadow-xl shadow-black/50",
         dimmed && "opacity-70",
       )}
     >
-      <button
-        type="button"
-        onClick={onEdit}
-        className="block w-full text-left"
-      >
-        <div className="flex items-stretch">
-          <div
-            className={cn(
-              "flex w-10 shrink-0 items-start justify-center pt-3.5 text-base",
-              meta.color,
-            )}
-            aria-hidden
-          >
-            {meta.emoji}
-          </div>
-          <div className="min-w-0 flex-1 py-3 pr-3">
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <h3
-                  className={cn(
-                    "truncate text-base font-semibold",
-                    activity.completed && "line-through decoration-slate-500",
-                  )}
-                >
-                  {activity.name}
-                </h3>
-                <p className="text-xs text-slate-500">
-                  <span className={cn("font-medium", meta.color)}>
-                    {activity.category}
-                  </span>
-                </p>
-              </div>
-              {activity.requiresTicket && (
-                <span
-                  className={cn(
-                    "flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
-                    ticketWarn
-                      ? "bg-rose-500/15 text-rose-300"
-                      : "bg-emerald-500/15 text-emerald-300",
-                  )}
-                >
-                  {ticketWarn ? <Ticket size={10} /> : <TicketCheck size={10} />}
-                  {ticketWarn ? "Buy" : "Ticket"}
-                </span>
-              )}
-            </div>
+      {draggable && (
+        <button
+          type="button"
+          aria-label="Reorder"
+          {...attributes}
+          {...listeners}
+          className={cn(
+            "flex w-7 shrink-0 touch-none cursor-grab items-center justify-center border-r border-stone-200 bg-stone-50 text-stone-400 active:cursor-grabbing",
+            isDragging && "cursor-grabbing",
+          )}
+        >
+          <GripVertical size={14} />
+        </button>
+      )}
 
-            {(activity.bookingTime ||
-              activity.bestVisitTime ||
-              activity.openingHours) && (
-              <div className="mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-xs">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onEdit();
+          }}
+          className="flex min-h-0 flex-1 flex-col justify-center px-3 text-left"
+        >
+          <div className="flex items-center gap-1.5">
+            <h3
+              className={cn(
+                "min-w-0 flex-1 truncate text-sm font-semibold text-stone-900",
+                activity.completed && "line-through decoration-stone-400",
+              )}
+            >
+              {activity.name}
+            </h3>
+            {activity.link && (
+              <ExternalLink size={12} className="shrink-0 text-stone-400" />
+            )}
+          </div>
+
+          <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs">
+            {isTransit ? (
+              (activity.bookingTime || activity.arrivalTime) ? (
+                <span className="font-semibold text-accent">
+                  {activity.bookingTime ?? "—"} → {activity.arrivalTime ?? "—"}
+                </span>
+              ) : (
+                <span className="text-stone-500">
+                  {meta.emoji} {activity.category}
+                </span>
+              )
+            ) : (
+              <>
                 {activity.bookingTime && (
                   <span className="font-semibold text-accent">
                     {activity.bookingTime}
                   </span>
                 )}
                 {activity.bestVisitTime && (
-                  <span className="text-slate-400">
+                  <span className="text-stone-500">
                     Best: {activity.bestVisitTime}
                   </span>
                 )}
                 {activity.openingHours && (
-                  <span className="text-slate-500">
+                  <span className="text-stone-500">
                     Hrs: {activity.openingHours}
                   </span>
                 )}
-              </div>
+                {!hasTimeInfo && (
+                  <span className="text-stone-500">
+                    {meta.emoji} {activity.category}
+                  </span>
+                )}
+              </>
             )}
+          </div>
 
-            {activity.notes && (
-              <p className="mt-2 line-clamp-2 text-sm text-slate-300">
-                {activity.notes}
-              </p>
-            )}
-
-            {activity.link && (
-              <a
-                href={activity.link}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(e) => e.stopPropagation()}
-                className="mt-2 inline-flex items-center gap-1 text-xs text-accent hover:underline"
+          {!isTransit && activity.requiresTicket && (
+            <div className="mt-1 flex">
+              <span
+                className={cn(
+                  "flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
+                  ticketWarn
+                    ? "bg-rose-100 text-rose-700"
+                    : "bg-emerald-100 text-emerald-700",
+                )}
               >
-                <ExternalLink size={12} />
-                Booking link
-              </a>
+                {ticketWarn ? <Ticket size={9} /> : <TicketCheck size={9} />}
+                {ticketWarn ? "Buy ticket" : "Ticket booked"}
+              </span>
+            </div>
+          )}
+        </button>
+
+        <div className="flex shrink-0 items-stretch border-t border-stone-200 text-[11px]">
+          {isTransit ? (
+            <div className="flex min-w-0 flex-1 items-center px-2.5 py-1.5">
+              {activity.bookingRef ? (
+                <span className="truncate text-stone-700">
+                  Ref: {activity.bookingRef}
+                </span>
+              ) : (
+                <span className="text-stone-400">Add booking ref…</span>
+              )}
+            </div>
+          ) : (
+            <a
+              href={appleMapsUrl(
+                activity.locationLabel ?? activity.name,
+                activity.lat,
+                activity.lon,
+              )}
+              onClick={(e) => e.stopPropagation()}
+              draggable={false}
+              className="flex min-w-0 flex-1 items-center gap-1 px-2.5 py-1.5 transition active:bg-stone-100"
+            >
+              <MapPin size={11} className="shrink-0 text-stone-500" />
+              <span className="min-w-0 flex-1 truncate text-stone-700">
+                {activity.locationLabel ?? activity.name}
+              </span>
+            </a>
+          )}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              toggle.mutate();
+            }}
+            aria-label={activity.completed ? "Mark not done" : "Mark done"}
+            className={cn(
+              "flex shrink-0 items-center gap-1 border-l border-stone-200 px-2.5 py-1.5 font-medium transition active:bg-stone-100",
+              activity.completed ? "text-emerald-700" : "text-stone-600",
             )}
-          </div>
-          <div
-            {...attributes}
-            {...listeners}
-            onClick={(e) => e.stopPropagation()}
-            className="flex w-8 cursor-grab items-center justify-center text-slate-600 active:cursor-grabbing"
-            aria-label="Drag to reorder"
           >
-            <GripVertical size={16} />
-          </div>
+            <span
+              className={cn(
+                "flex h-3.5 w-3.5 items-center justify-center rounded border",
+                activity.completed
+                  ? "border-emerald-600 bg-emerald-600 text-white"
+                  : "border-stone-300",
+              )}
+            >
+              {activity.completed && <Check size={10} strokeWidth={3} />}
+            </span>
+            Done
+          </button>
         </div>
-      </button>
+      </div>
 
       {showPhoto && (
-        <div className="overflow-hidden border-t border-slate-800/70">
+        <div className="m-2 aspect-square h-[calc(100%-1rem)] shrink-0 overflow-hidden rounded-xl bg-stone-100">
           <img
-            src={photoUrl(activity.id, 800, 400)}
+            src={photoUrl(activity.id, 300, 300)}
             onError={() => setImgFailed(true)}
-            alt={activity.locationLabel ?? activity.name}
-            className="h-44 w-full object-cover"
+            alt=""
+            draggable={false}
+            className="h-full w-full object-cover"
             loading="lazy"
           />
         </div>
       )}
-
-      <a
-        href={appleMapsUrl(
-          activity.locationLabel ?? activity.name,
-          activity.lat,
-          activity.lon,
-        )}
-        onClick={(e) => e.stopPropagation()}
-        className="flex items-center gap-2 border-t border-slate-800/70 px-3 py-2.5 transition active:bg-slate-800/60"
-      >
-        <MapPin size={14} className="shrink-0 text-slate-500" />
-        <span className="min-w-0 flex-1 truncate text-sm text-slate-300">
-          {activity.locationLabel ?? activity.name}
-        </span>
-        <ChevronRight size={16} className="shrink-0 text-slate-500" />
-      </a>
-
-      <div className="flex items-center justify-between border-t border-slate-800/70 px-3 py-2">
-        <button
-          onClick={() => toggle.mutate()}
-          className={cn(
-            "flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs",
-            activity.completed
-              ? "text-emerald-400"
-              : "text-slate-400 hover:text-slate-200",
-          )}
-        >
-          <span
-            className={cn(
-              "flex h-4 w-4 items-center justify-center rounded border",
-              activity.completed
-                ? "border-emerald-400 bg-emerald-400 text-slate-950"
-                : "border-slate-600",
-            )}
-          >
-            {activity.completed && <Check size={12} strokeWidth={3} />}
-          </span>
-          {activity.completed ? "Done" : "Mark done"}
-        </button>
-      </div>
-    </div>
+    </article>
   );
 }

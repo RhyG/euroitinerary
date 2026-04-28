@@ -20,6 +20,8 @@ interface ActivityRow {
   opening_hours: string | null;
   best_visit_time: string | null;
   booking_time: string | null;
+  arrival_time: string | null;
+  booking_ref: string | null;
   requires_ticket: number;
   ticket_purchased: number;
   link: string | null;
@@ -53,6 +55,8 @@ function rowToActivity(row: ActivityRow): Activity {
     openingHours: row.opening_hours,
     bestVisitTime: row.best_visit_time,
     bookingTime: row.booking_time,
+    arrivalTime: row.arrival_time,
+    bookingRef: row.booking_ref,
     requiresTicket: !!row.requires_ticket,
     ticketPurchased: !!row.ticket_purchased,
     link: row.link,
@@ -66,16 +70,7 @@ function ensureDay(date: string, location: string): DayRow {
   const existing = db
     .prepare<[string], DayRow>("SELECT * FROM day WHERE date = ?")
     .get(date);
-  if (existing) {
-    if (location && existing.location !== location) {
-      db.prepare("UPDATE day SET location = ? WHERE id = ?").run(
-        location,
-        existing.id,
-      );
-      existing.location = location;
-    }
-    return existing;
-  }
+  if (existing) return existing;
   const id = nanoid(10);
   const maxPos = (
     db.prepare("SELECT COALESCE(MAX(position), -1) AS p FROM day").get() as {
@@ -96,10 +91,7 @@ export function getAllDays(): Day[] {
     .prepare<[], ActivityRow>(
       `SELECT a.*, d.date AS date, d.location AS location
        FROM activity a JOIN day d ON d.id = a.day_id
-       ORDER BY
-         a.booking_time IS NULL,
-         a.booking_time ASC,
-         a.position ASC`,
+       ORDER BY a.position ASC`,
     )
     .all();
   const byDay = new Map<string, Activity[]>();
@@ -127,7 +119,7 @@ export function getDayByDate(date: string): Day | null {
       `SELECT a.*, d.date AS date, d.location AS location
        FROM activity a JOIN day d ON d.id = a.day_id
        WHERE a.day_id = ?
-       ORDER BY a.booking_time IS NULL, a.booking_time ASC, a.position ASC`,
+       ORDER BY a.position ASC`,
     )
     .all(day.id);
   return {
@@ -164,8 +156,8 @@ export function createActivity(input: ActivityCreate): Activity {
   db.prepare(
     `INSERT INTO activity
       (id, day_id, name, category, location_label, opening_hours, best_visit_time,
-       booking_time, requires_ticket, ticket_purchased, link, notes, completed, position)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`,
+       booking_time, arrival_time, booking_ref, requires_ticket, ticket_purchased, link, notes, completed, position)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`,
   ).run(
     id,
     day.id,
@@ -175,6 +167,8 @@ export function createActivity(input: ActivityCreate): Activity {
     input.openingHours ?? null,
     input.bestVisitTime ?? null,
     input.bookingTime ?? null,
+    input.arrivalTime ?? null,
+    input.bookingRef ?? null,
     input.requiresTicket ? 1 : 0,
     input.ticketPurchased ? 1 : 0,
     input.link || null,
@@ -207,6 +201,8 @@ export function updateActivity(
     openingHours: ["opening_hours", patch.openingHours],
     bestVisitTime: ["best_visit_time", patch.bestVisitTime],
     bookingTime: ["booking_time", patch.bookingTime],
+    arrivalTime: ["arrival_time", patch.arrivalTime],
+    bookingRef: ["booking_ref", patch.bookingRef],
     requiresTicket: [
       "requires_ticket",
       patch.requiresTicket === undefined

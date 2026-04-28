@@ -67,6 +67,86 @@ export interface CsvParseResult {
   warnings: string[];
 }
 
+interface TravelRow {
+  "Starting location"?: string;
+  "Final destination"?: string;
+  Type?: string;
+  Details?: string;
+  "Departure time"?: string;
+  "Arrival time"?: string;
+  Status?: string;
+  Notes?: string;
+}
+
+function parseDateTimeLabel(
+  label: string,
+  year: number,
+): { date: string; time: string } | null {
+  const m = label.trim().match(/^(\d{1,2})\s+([A-Za-z]+)\s*-\s*(\d{1,2}):(\d{2})$/);
+  if (!m) return null;
+  const day = parseInt(m[1]!, 10);
+  const month = MONTHS[m[2]!.slice(0, 3).toLowerCase()];
+  if (!month || !day) return null;
+  const hour = parseInt(m[3]!, 10);
+  const minute = parseInt(m[4]!, 10);
+  if (hour > 23 || minute > 59) return null;
+  return {
+    date: `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`,
+    time: `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`,
+  };
+}
+
+export function parseTravelCsv(
+  filePath: string,
+  year: number,
+): CsvParseResult {
+  const text = fs.readFileSync(filePath, "utf8");
+  const rows = parse(text, {
+    columns: true,
+    skip_empty_lines: true,
+    trim: true,
+  }) as TravelRow[];
+
+  const activities: ActivityCreate[] = [];
+  const warnings: string[] = [];
+
+  for (const row of rows) {
+    const from = strOrNull(row["Starting location"]);
+    const to = strOrNull(row["Final destination"]);
+    const departure = strOrNull(row["Departure time"]);
+    const arrival = strOrNull(row["Arrival time"]);
+    if (!from || !to || !departure) {
+      warnings.push(
+        `Skipping incomplete travel row: ${from ?? "?"} → ${to ?? "?"}`,
+      );
+      continue;
+    }
+    const dep = parseDateTimeLabel(departure, year);
+    if (!dep) {
+      warnings.push(`Could not parse departure: "${departure}"`);
+      continue;
+    }
+    const arr = arrival ? parseDateTimeLabel(arrival, year) : null;
+    activities.push({
+      date: dep.date,
+      location: from,
+      name: `${from} → ${to}`,
+      category: "Transit",
+      locationLabel: null,
+      openingHours: null,
+      bestVisitTime: null,
+      bookingTime: dep.time,
+      arrivalTime: arr?.time ?? null,
+      bookingRef: null,
+      requiresTicket: false,
+      ticketPurchased: false,
+      notes: null,
+    });
+  }
+
+  return { activities, warnings };
+}
+
 export function parseCsv(
   filePath: string,
   city: string,
