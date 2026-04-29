@@ -17,7 +17,6 @@ import { LocationAutocomplete } from "./LocationAutocomplete";
 interface CreateProps {
   mode: "create";
   defaultDate: string;
-  defaultLocation: string;
   onClose: () => void;
 }
 interface EditProps {
@@ -113,7 +112,7 @@ export function ActivitySheet(props: Props) {
     if (props.mode === "edit") return fromActivity(props.activity);
     return {
       date: props.defaultDate,
-      location: props.defaultLocation || "Rome",
+      location: "",
       name: "",
       category: "Other",
       locationLabel: "",

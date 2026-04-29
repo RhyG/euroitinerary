@@ -1,4 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <circle cx="32" cy="32" r="30" fill="#06b6d4"/>
-  <text x="32" y="42" font-family="-apple-system, BlinkMacSystemFont, Inter, sans-serif" font-size="28" font-weight="800" fill="#0f172a" text-anchor="middle">ES</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Italy: top half, 3 vertical bands -->
+  <rect x="0" y="0" width="170.67" height="248" fill="#008C45"/>
+  <rect x="170.67" y="0" width="170.67" height="248" fill="#F4F5F0"/>
+  <rect x="341.33" y="0" width="170.67" height="248" fill="#CD212A"/>
+
+  <!-- Greece: bottom half, 9 horizontal stripes (5 blue, 4 white) + canton with cross -->
+  <rect x="0" y="264" width="512" height="248" fill="#0D5EAF"/>
+  <rect x="0" y="291.56" width="512" height="27.56" fill="#F4F5F0"/>
+  <rect x="0" y="346.67" width="512" height="27.56" fill="#F4F5F0"/>
+  <rect x="0" y="401.78" width="512" height="27.56" fill="#F4F5F0"/>
+  <rect x="0" y="456.89" width="512" height="27.56" fill="#F4F5F0"/>
+  <!-- Canton (overlays first 5 stripes top-left, square) -->
+  <rect x="0" y="264" width="137.78" height="137.78" fill="#0D5EAF"/>
+  <!-- White cross -->
+  <rect x="55.11" y="264" width="27.56" height="137.78" fill="#F4F5F0"/>
+  <rect x="0" y="319.11" width="137.78" height="27.56" fill="#F4F5F0"/>
 </svg>

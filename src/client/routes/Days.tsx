@@ -167,7 +167,6 @@ export function DaysScreen() {
         <ActivitySheet
           mode="create"
           defaultDate={activeDay?.date ?? today}
-          defaultLocation={activeDay?.location ?? ""}
           onClose={() => setAddOpen(false)}
         />
       )}

@@ -260,6 +260,13 @@ export function deleteActivity(id: string): boolean {
   return result.changes > 0;
 }
 
+export function setDayLocation(date: string, location: string): boolean {
+  const result = db
+    .prepare("UPDATE day SET location = ? WHERE date = ?")
+    .run(location, date);
+  return result.changes > 0;
+}
+
 export function reorderDay(date: string, ids: string[]): void {
   const day = db
     .prepare<[string], DayRow>("SELECT * FROM day WHERE date = ?")

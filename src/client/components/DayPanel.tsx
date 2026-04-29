@@ -35,13 +35,31 @@ export function DayPanel({ day, today }: Props) {
   const [orderedIds, setOrderedIds] = useState<string[] | null>(null);
   const [editing, setEditing] = useState<Activity | null>(null);
   const [view, setView] = useState<"list" | "map">("list");
+  const [editingCity, setEditingCity] = useState(false);
+  const [cityDraft, setCityDraft] = useState(day.location);
   const isPast = day.date < today;
   const isToday = day.date === today;
+  const isSynth = day.id.startsWith("synth-");
 
   const reorder = useMutation({
     mutationFn: (ids: string[]) => api.reorder(day.date, ids),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["days"] }),
   });
+
+  const updateCity = useMutation({
+    mutationFn: (location: string) => api.updateDay(day.date, { location }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["days"] }),
+  });
+
+  function commitCity() {
+    const trimmed = cityDraft.trim();
+    setEditingCity(false);
+    if (trimmed && trimmed !== day.location) {
+      updateCity.mutate(trimmed);
+    } else {
+      setCityDraft(day.location);
+    }
+  }
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -127,7 +145,38 @@ export function DayPanel({ day, today }: Props) {
           )}
         </div>
         <div className="mt-0.5 flex items-center justify-between gap-2">
-          <p className="text-sm text-stone-500">{day.location}</p>
+          {editingCity && !isSynth ? (
+            <input
+              type="text"
+              autoFocus
+              value={cityDraft}
+              onChange={(e) => setCityDraft(e.target.value)}
+              onBlur={commitCity}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  (e.target as HTMLInputElement).blur();
+                } else if (e.key === "Escape") {
+                  setCityDraft(day.location);
+                  setEditingCity(false);
+                }
+              }}
+              className="min-w-0 flex-1 rounded-md border border-stone-300 bg-white px-2 py-0.5 text-sm text-stone-700 outline-none focus:border-accent"
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                if (isSynth) return;
+                setCityDraft(day.location);
+                setEditingCity(true);
+              }}
+              disabled={isSynth}
+              className="min-w-0 truncate text-left text-sm text-stone-500 hover:text-stone-700 disabled:cursor-default disabled:hover:text-stone-500"
+            >
+              {day.location}
+            </button>
+          )}
           <div className="flex items-center gap-1.5">
             {view === "list" && timedCount >= 2 && (
               <button

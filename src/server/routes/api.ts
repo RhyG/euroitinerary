@@ -21,6 +21,7 @@ import {
   reorderDay,
   setActivityCoords,
   setActivityPhotoName,
+  setDayLocation,
   updateActivity,
 } from "../lib/repo.js";
 import {
@@ -66,6 +67,17 @@ api.get("/days/:date", (c) => {
   const day = getDayByDate(c.req.param("date"));
   if (!day) return c.json({ error: "not_found" }, 404);
   return c.json(day);
+});
+
+api.patch("/days/:date", async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  const parsed = z
+    .object({ location: z.string().min(1) })
+    .safeParse(body);
+  if (!parsed.success) return c.json({ error: "invalid" }, 400);
+  const ok = setDayLocation(c.req.param("date"), parsed.data.location);
+  if (!ok) return c.json({ error: "not_found" }, 404);
+  return c.json({ ok: true });
 });
 
 api.post("/activities", async (c) => {

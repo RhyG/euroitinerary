@@ -47,6 +47,11 @@ export const api = {
   logout: () => request<{ ok: true }>("/api/logout", { method: "POST" }),
   days: () => request<Day[]>("/api/days"),
   day: (date: string) => request<Day>(`/api/days/${date}`),
+  updateDay: (date: string, patch: { location: string }) =>
+    request<{ ok: true }>(`/api/days/${date}`, {
+      method: "PATCH",
+      body: JSON.stringify(patch),
+    }),
   createActivity: (input: ActivityCreate) =>
     request<Activity>("/api/activities", {
       method: "POST",
