@@ -18,7 +18,7 @@ import type { Accommodation, Activity, Day } from "@shared/types";
 import { ActivityCard } from "./ActivityCard";
 import { ActivitySheet } from "./ActivitySheet";
 import { AccommodationSheet } from "./AccommodationSheet";
-import { api } from "../lib/api";
+import { api, appleMapsUrl } from "../lib/api";
 
 const DayMap = lazy(() =>
   import("./DayMap").then((m) => ({ default: m.DayMap })),
@@ -306,19 +306,28 @@ function AccommodationCard({
   }
   return (
     <div className="mb-3 flex items-center gap-3 rounded-xl border border-stone-200 bg-white px-3 py-2.5">
-      <span className="text-lg leading-none" aria-hidden>
-        🏠
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-medium text-stone-900">
-          {accommodation.name}
-        </div>
-        {accommodation.address && (
-          <div className="truncate text-xs text-stone-500">
-            {accommodation.address}
-          </div>
+      <a
+        href={appleMapsUrl(
+          accommodation.address ?? accommodation.name,
+          accommodation.lat,
+          accommodation.lon,
         )}
-      </div>
+        className="-mx-1 flex min-w-0 flex-1 items-center gap-3 rounded-lg px-1 py-0.5 active:bg-stone-100"
+      >
+        <span className="text-lg leading-none" aria-hidden>
+          🏠
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-sm font-medium text-stone-900">
+            {accommodation.name}
+          </div>
+          {accommodation.address && (
+            <div className="truncate text-xs text-stone-500">
+              {accommodation.address}
+            </div>
+          )}
+        </div>
+      </a>
       {accommodation.link && (
         <a
           href={accommodation.link}

@@ -13,7 +13,8 @@
     "geocode": "tsx scripts/geocode-missing.ts",
     "photos": "tsx scripts/photos-missing.ts",
     "gen:icons": "tsx scripts/gen-icons.ts",
-    "typecheck": "tsc -b --noEmit"
+    "typecheck": "tsc -b --noEmit",
+    "deploy": "fly deploy -a euroitinerary"
   },
   "engines": {
     "node": ">=22"
