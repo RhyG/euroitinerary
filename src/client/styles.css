@@ -70,17 +70,22 @@ input[type="date"],
 input[type="time"] {
   -webkit-appearance: none;
   appearance: none;
-  min-height: 0;
   text-align: left;
   font-family: inherit;
+  line-height: 1.5;
 }
 
 input[type="date"]::-webkit-date-and-time-value,
 input[type="time"]::-webkit-date-and-time-value {
   text-align: left;
+  line-height: 1.5;
+  min-height: 1.5em;
 }
 
 /* iOS shows an empty time input centered; force left for the placeholder slot */
+input[type="date"]::-webkit-datetime-edit,
 input[type="time"]::-webkit-datetime-edit {
   text-align: left;
+  line-height: 1.5;
+  padding: 0;
 }

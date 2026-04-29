@@ -6,6 +6,8 @@ import { db } from "../src/server/lib/db.js";
 import {
   createActivity,
   findActivityByNaturalKey,
+  isCsvSeen,
+  markCsvSeen,
   setActivityCoords,
   setActivityPhotoName,
 } from "../src/server/lib/repo.js";
@@ -32,7 +34,7 @@ const year = parseInt(values.year ?? "2026", 10);
 
 if (values.reset) {
   console.log("[seed] resetting all data");
-  db.exec("DELETE FROM activity; DELETE FROM day;");
+  db.exec("DELETE FROM activity; DELETE FROM day; DELETE FROM csv_seen;");
 }
 
 const { activities, warnings } = parseCsv(csvPath, city, year);
@@ -40,15 +42,22 @@ for (const w of warnings) console.warn(`[seed] WARN: ${w}`);
 
 let inserted = 0;
 let skipped = 0;
+let suppressed = 0;
 const newIds: { id: string; query: string; city: string }[] = [];
 
 for (const a of activities) {
+  if (isCsvSeen(a.date, a.name)) {
+    suppressed++;
+    continue;
+  }
   const existing = findActivityByNaturalKey(a.date, a.name);
   if (existing) {
+    markCsvSeen(a.date, a.name);
     skipped++;
     continue;
   }
   const created = createActivity(a);
+  markCsvSeen(a.date, a.name);
   inserted++;
   newIds.push({
     id: created.id,
@@ -57,7 +66,9 @@ for (const a of activities) {
   });
 }
 
-console.log(`[seed] inserted=${inserted} skipped=${skipped}`);
+console.log(
+  `[seed] inserted=${inserted} skipped=${skipped} suppressed=${suppressed}`,
+);
 
 if (!values["skip-geocode"] && process.env.GOOGLE_PLACES_KEY && newIds.length > 0) {
   console.log(`[seed] geocoding ${newIds.length} activities...`);

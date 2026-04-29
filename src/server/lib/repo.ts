@@ -406,6 +406,21 @@ export function deleteAccommodation(location: string): boolean {
   return result.changes > 0;
 }
 
+export function isCsvSeen(date: string, name: string): boolean {
+  const row = db
+    .prepare<[string, string], { c: number }>(
+      "SELECT COUNT(*) AS c FROM csv_seen WHERE date = ? AND name = ?",
+    )
+    .get(date, name);
+  return (row?.c ?? 0) > 0;
+}
+
+export function markCsvSeen(date: string, name: string): void {
+  db.prepare(
+    "INSERT OR IGNORE INTO csv_seen (date, name) VALUES (?, ?)",
+  ).run(date, name);
+}
+
 export function findActivityByNaturalKey(
   date: string,
   name: string,

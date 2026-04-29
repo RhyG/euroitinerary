@@ -49,6 +49,12 @@ db.exec(`
 
   CREATE INDEX IF NOT EXISTS idx_activity_day ON activity(day_id);
   CREATE UNIQUE INDEX IF NOT EXISTS uniq_activity_natural ON activity(day_id, name);
+
+  CREATE TABLE IF NOT EXISTS csv_seen (
+    date TEXT NOT NULL,
+    name TEXT NOT NULL,
+    PRIMARY KEY (date, name)
+  );
 `);
 
 const cols = db

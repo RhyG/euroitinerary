@@ -4,6 +4,8 @@ import { parseCsv, parseTravelCsv } from "./csv.js";
 import {
   createActivity,
   findActivityByNaturalKey,
+  isCsvSeen,
+  markCsvSeen,
   setActivityCoords,
   setActivityPhotoName,
 } from "./repo.js";
@@ -28,6 +30,7 @@ export async function autoImportFromDataDir(): Promise<void> {
 
   let inserted = 0;
   let skipped = 0;
+  let suppressed = 0;
   const newIds: { id: string; query: string; city: string }[] = [];
 
   for (const file of files) {
@@ -40,12 +43,18 @@ export async function autoImportFromDataDir(): Promise<void> {
       console.warn(`[seed:${file}] ${w}`);
     }
     for (const a of activities) {
+      if (isCsvSeen(a.date, a.name)) {
+        suppressed++;
+        continue;
+      }
       const existing = findActivityByNaturalKey(a.date, a.name);
       if (existing) {
+        markCsvSeen(a.date, a.name);
         skipped++;
         continue;
       }
       const created = createActivity(a);
+      markCsvSeen(a.date, a.name);
       inserted++;
       if (!isTravel) {
         newIds.push({
@@ -58,7 +67,7 @@ export async function autoImportFromDataDir(): Promise<void> {
   }
 
   console.log(
-    `[seed] ${inserted} new activities inserted, ${skipped} already present`,
+    `[seed] ${inserted} new activities inserted, ${skipped} already present, ${suppressed} previously deleted (skipped)`,
   );
 
   if (newIds.length === 0 || !process.env.GOOGLE_PLACES_KEY) return;
