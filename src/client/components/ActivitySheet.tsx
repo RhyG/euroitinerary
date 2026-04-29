@@ -181,7 +181,11 @@ export function ActivitySheet(props: Props) {
       <div className="relative z-10 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border-t border-stone-200 bg-shore sm:max-h-[85dvh] sm:max-w-lg sm:rounded-3xl sm:border">
         <div className="flex shrink-0 items-center justify-between border-b border-stone-200 px-5 py-3">
           <h2 className="text-lg font-semibold text-stone-900">
-            {props.mode === "edit" ? "Edit activity" : "Add activity"}
+            {props.mode === "edit"
+              ? form.category === "Transit"
+                ? "Edit travel"
+                : "Edit activity"
+              : "Add activity"}
           </h2>
           <button
             type="button"
@@ -253,7 +257,7 @@ export function ActivitySheet(props: Props) {
             </Field>
           )}
 
-          <div className="grid grid-cols-2 gap-3">
+          {form.category === "Transit" ? (
             <Field label="Date">
               <input
                 type="date"
@@ -262,15 +266,28 @@ export function ActivitySheet(props: Props) {
                 className={inputCls}
               />
             </Field>
-            <Field label="City">
-              <input
-                type="text"
-                value={form.location}
-                onChange={(e) => setForm({ ...form, location: e.target.value })}
-                className={inputCls}
-              />
-            </Field>
-          </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Date">
+                <input
+                  type="date"
+                  value={form.date}
+                  onChange={(e) => setForm({ ...form, date: e.target.value })}
+                  className={inputCls}
+                />
+              </Field>
+              <Field label="City">
+                <input
+                  type="text"
+                  value={form.location}
+                  onChange={(e) =>
+                    setForm({ ...form, location: e.target.value })
+                  }
+                  className={inputCls}
+                />
+              </Field>
+            </div>
+          )}
 
           {form.category !== "Transit" && (
             <Field label="Category">
@@ -490,7 +507,7 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <label className="block">
+    <label className="block min-w-0">
       <span className="mb-1 block text-xs uppercase tracking-wide text-stone-500">
         {label}
       </span>
