@@ -17,6 +17,17 @@ db.exec(`
     position INTEGER NOT NULL DEFAULT 0
   );
 
+  CREATE TABLE IF NOT EXISTS accommodation (
+    location TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    address TEXT,
+    lat REAL,
+    lon REAL,
+    place_id TEXT,
+    link TEXT,
+    notes TEXT
+  );
+
   CREATE TABLE IF NOT EXISTS activity (
     id TEXT PRIMARY KEY,
     day_id TEXT NOT NULL REFERENCES day(id) ON DELETE CASCADE,

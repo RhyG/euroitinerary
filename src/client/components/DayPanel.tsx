@@ -12,11 +12,12 @@ import {
   SortableContext,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Clock, List, Map as MapIcon } from "lucide-react";
-import type { Activity, Day } from "@shared/types";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Clock, ExternalLink, Home, List, Map as MapIcon, Pencil } from "lucide-react";
+import type { Accommodation, Activity, Day } from "@shared/types";
 import { ActivityCard } from "./ActivityCard";
 import { ActivitySheet } from "./ActivitySheet";
+import { AccommodationSheet } from "./AccommodationSheet";
 import { api } from "../lib/api";
 
 const DayMap = lazy(() =>
@@ -34,12 +35,23 @@ export function DayPanel({ day, today }: Props) {
   const qc = useQueryClient();
   const [orderedIds, setOrderedIds] = useState<string[] | null>(null);
   const [editing, setEditing] = useState<Activity | null>(null);
+  const [editingAccommodation, setEditingAccommodation] = useState(false);
   const [view, setView] = useState<"list" | "map">("list");
   const [editingCity, setEditingCity] = useState(false);
   const [cityDraft, setCityDraft] = useState(day.location);
   const isPast = day.date < today;
   const isToday = day.date === today;
   const isSynth = day.id.startsWith("synth-");
+
+  const accommodationsQuery = useQuery({
+    queryKey: ["accommodations"],
+    queryFn: api.accommodations,
+  });
+  const accommodation: Accommodation | null = useMemo(() => {
+    return (
+      accommodationsQuery.data?.find((a) => a.location === day.location) ?? null
+    );
+  }, [accommodationsQuery.data, day.location]);
 
   const reorder = useMutation({
     mutationFn: (ids: string[]) => api.reorder(day.date, ids),
@@ -203,6 +215,12 @@ export function DayPanel({ day, today }: Props) {
         </div>
       </div>
 
+      <AccommodationCard
+        accommodation={accommodation}
+        onEdit={() => setEditingAccommodation(true)}
+      />
+
+
       {day.activities.length === 0 && (
         <p className="rounded-xl border border-dashed border-stone-300 px-4 py-8 text-center text-sm text-stone-500">
           Nothing planned yet
@@ -221,7 +239,7 @@ export function DayPanel({ day, today }: Props) {
               </div>
             }
           >
-            <DayMap activities={ordered} />
+            <DayMap activities={ordered} accommodation={accommodation} />
           </Suspense>
         </div>
       )}
@@ -255,6 +273,72 @@ export function DayPanel({ day, today }: Props) {
           onClose={() => setEditing(null)}
         />
       )}
+
+      {editingAccommodation && (
+        <AccommodationSheet
+          location={day.location}
+          accommodation={accommodation}
+          onClose={() => setEditingAccommodation(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+function AccommodationCard({
+  accommodation,
+  onEdit,
+}: {
+  accommodation: Accommodation | null;
+  onEdit: () => void;
+}) {
+  if (!accommodation) {
+    return (
+      <button
+        type="button"
+        onClick={onEdit}
+        className="mb-3 flex w-full items-center gap-2 rounded-xl border border-dashed border-stone-300 px-3 py-2.5 text-left text-sm text-stone-500 hover:border-stone-400 hover:text-stone-700"
+      >
+        <Home size={14} />
+        Add accommodation
+      </button>
+    );
+  }
+  return (
+    <div className="mb-3 flex items-center gap-3 rounded-xl border border-stone-200 bg-white px-3 py-2.5">
+      <span className="text-lg leading-none" aria-hidden>
+        🏠
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-sm font-medium text-stone-900">
+          {accommodation.name}
+        </div>
+        {accommodation.address && (
+          <div className="truncate text-xs text-stone-500">
+            {accommodation.address}
+          </div>
+        )}
+      </div>
+      {accommodation.link && (
+        <a
+          href={accommodation.link}
+          target="_blank"
+          rel="noreferrer"
+          className="flex h-7 w-7 items-center justify-center rounded-full text-stone-500 hover:bg-stone-100 hover:text-stone-800"
+          aria-label="Open booking link"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <ExternalLink size={14} />
+        </a>
+      )}
+      <button
+        type="button"
+        onClick={onEdit}
+        className="flex h-7 w-7 items-center justify-center rounded-full text-stone-500 hover:bg-stone-100 hover:text-stone-800"
+        aria-label="Edit accommodation"
+      >
+        <Pencil size={14} />
+      </button>
     </div>
   );
 }

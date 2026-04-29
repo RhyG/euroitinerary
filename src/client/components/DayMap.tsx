@@ -2,11 +2,12 @@ import { useMemo } from "react";
 import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import type { Activity } from "@shared/types";
+import type { Accommodation, Activity } from "@shared/types";
 import { appleMapsUrl } from "../lib/api";
 
 interface Props {
   activities: Activity[];
+  accommodation?: Accommodation | null;
 }
 
 function pinIcon(label: string): L.DivIcon {
@@ -15,6 +16,15 @@ function pinIcon(label: string): L.DivIcon {
     html: `<div class="dmp">${label}</div>`,
     iconSize: [26, 26],
     iconAnchor: [13, 13],
+  });
+}
+
+function homeIcon(): L.DivIcon {
+  return L.divIcon({
+    className: "day-map-home",
+    html: `<div class="dmh">🏠</div>`,
+    iconSize: [30, 30],
+    iconAnchor: [15, 15],
   });
 }
 
@@ -27,7 +37,7 @@ function FitBounds({ points }: { points: L.LatLngExpression[] }) {
   return null;
 }
 
-export function DayMap({ activities }: Props) {
+export function DayMap({ activities, accommodation }: Props) {
   const pinned = useMemo(
     () =>
       activities
@@ -39,7 +49,12 @@ export function DayMap({ activities }: Props) {
     [activities],
   );
 
-  if (pinned.length === 0) {
+  const home =
+    accommodation && accommodation.lat != null && accommodation.lon != null
+      ? accommodation
+      : null;
+
+  if (pinned.length === 0 && !home) {
     return (
       <div className="flex h-full items-center justify-center px-6 text-center">
         <p className="text-sm text-stone-500">
@@ -54,6 +69,7 @@ export function DayMap({ activities }: Props) {
     p.activity.lat!,
     p.activity.lon!,
   ]);
+  if (home) points.push([home.lat!, home.lon!]);
 
   return (
     <MapContainer
@@ -93,6 +109,26 @@ export function DayMap({ activities }: Props) {
           </Popup>
         </Marker>
       ))}
+      {home && (
+        <Marker position={[home.lat!, home.lon!]} icon={homeIcon()}>
+          <Popup>
+            <div className="text-sm font-semibold">{home.name}</div>
+            {home.address && (
+              <div className="text-xs text-stone-600">{home.address}</div>
+            )}
+            <a
+              href={appleMapsUrl(
+                home.address ?? home.name,
+                home.lat,
+                home.lon,
+              )}
+              className="mt-1 inline-block text-xs text-accent underline"
+            >
+              Open in Maps
+            </a>
+          </Popup>
+        </Marker>
+      )}
     </MapContainer>
   );
 }

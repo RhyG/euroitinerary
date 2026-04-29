@@ -1,4 +1,6 @@
 import type {
+  Accommodation,
+  AccommodationUpsert,
   Activity,
   ActivityCreate,
   ActivityUpdate,
@@ -72,6 +74,17 @@ export const api = {
   placesAutocomplete: (q: string, city: string) =>
     request<{ suggestions: PlaceSuggestion[] }>(
       `/api/places/autocomplete?q=${encodeURIComponent(q)}&city=${encodeURIComponent(city)}`,
+    ),
+  accommodations: () => request<Accommodation[]>("/api/accommodations"),
+  upsertAccommodation: (location: string, input: AccommodationUpsert) =>
+    request<Accommodation>(
+      `/api/accommodations/${encodeURIComponent(location)}`,
+      { method: "PUT", body: JSON.stringify(input) },
+    ),
+  deleteAccommodation: (location: string) =>
+    request<{ ok: true }>(
+      `/api/accommodations/${encodeURIComponent(location)}`,
+      { method: "DELETE" },
     ),
 };
 

@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import {
+  accommodationUpsertSchema,
   activityCreateSchema,
   activityUpdateSchema,
   reorderSchema,
@@ -14,15 +15,20 @@ import {
 } from "../lib/auth.js";
 import {
   createActivity,
+  deleteAccommodation,
   deleteActivity,
+  getAccommodation,
   getActivity,
+  getAllAccommodations,
   getAllDays,
   getDayByDate,
   reorderDay,
+  setAccommodationCoords,
   setActivityCoords,
   setActivityPhotoName,
   setDayLocation,
   updateActivity,
+  upsertAccommodation,
 } from "../lib/repo.js";
 import {
   autocomplete,
@@ -57,6 +63,8 @@ api.get("/session", (c) => {
 api.use("/days/*", requireAuth);
 api.use("/activities/*", requireAuth);
 api.use("/activities", requireAuth);
+api.use("/accommodations", requireAuth);
+api.use("/accommodations/*", requireAuth);
 api.use("/photo/*", requireAuth);
 api.use("/geocode", requireAuth);
 api.use("/places/*", requireAuth);
@@ -157,6 +165,40 @@ api.get("/photo/:id{.+\\.jpg}", async (c) => {
   });
 });
 
+api.get("/accommodations", (c) => c.json(getAllAccommodations()));
+
+api.get("/accommodations/:location", (c) => {
+  const location = decodeURIComponent(c.req.param("location"));
+  const a = getAccommodation(location);
+  if (!a) return c.json({ error: "not_found" }, 404);
+  return c.json(a);
+});
+
+api.put("/accommodations/:location", async (c) => {
+  const location = decodeURIComponent(c.req.param("location"));
+  const body = await c.req.json().catch(() => ({}));
+  const parsed = accommodationUpsertSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ error: "invalid", issues: parsed.error.issues }, 400);
+  }
+  const accommodation = upsertAccommodation(location, parsed.data);
+  if (accommodation.lat === null || accommodation.lon === null) {
+    void backgroundEnrichAccommodation(
+      location,
+      accommodation.address ?? accommodation.name,
+      accommodation.placeId,
+    );
+  }
+  return c.json(accommodation);
+});
+
+api.delete("/accommodations/:location", (c) => {
+  const location = decodeURIComponent(c.req.param("location"));
+  const ok = deleteAccommodation(location);
+  if (!ok) return c.json({ error: "not_found" }, 404);
+  return c.json({ ok: true });
+});
+
 api.get("/places/autocomplete", async (c) => {
   const q = (c.req.query("q") ?? "").trim();
   const city = c.req.query("city") ?? null;
@@ -186,6 +228,26 @@ api.post("/geocode", async (c) => {
   }
   return c.json({ ok: true, ...result, photoName });
 });
+
+async function backgroundEnrichAccommodation(
+  location: string,
+  query: string,
+  placeId: string | null,
+): Promise<void> {
+  try {
+    if (placeId) {
+      const details = await fetchPlaceDetails(placeId);
+      if (!details) return;
+      setAccommodationCoords(location, details.lat, details.lon, placeId);
+      return;
+    }
+    const result = await geocode(query, location);
+    if (!result) return;
+    setAccommodationCoords(location, result.lat, result.lon, result.placeId);
+  } catch {
+    // silent skip per design
+  }
+}
 
 async function backgroundEnrich(
   id: string,

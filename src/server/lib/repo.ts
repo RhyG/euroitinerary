@@ -1,6 +1,8 @@
 import { nanoid } from "nanoid";
 import { db } from "./db.js";
 import type {
+  Accommodation,
+  AccommodationUpsert,
   Activity,
   ActivityCreate,
   ActivityUpdate,
@@ -309,6 +311,99 @@ export function getActivitiesNeedingPhoto(): Array<{
     )
     .all()
     .map((r) => ({ id: r.id, placeId: r.place_id }));
+}
+
+interface AccommodationRow {
+  location: string;
+  name: string;
+  address: string | null;
+  lat: number | null;
+  lon: number | null;
+  place_id: string | null;
+  link: string | null;
+  notes: string | null;
+}
+
+function rowToAccommodation(row: AccommodationRow): Accommodation {
+  return {
+    location: row.location,
+    name: row.name,
+    address: row.address,
+    lat: row.lat,
+    lon: row.lon,
+    placeId: row.place_id,
+    link: row.link,
+    notes: row.notes,
+  };
+}
+
+export function getAllAccommodations(): Accommodation[] {
+  return db
+    .prepare<[], AccommodationRow>("SELECT * FROM accommodation")
+    .all()
+    .map(rowToAccommodation);
+}
+
+export function getAccommodation(location: string): Accommodation | null {
+  const row = db
+    .prepare<[string], AccommodationRow>(
+      "SELECT * FROM accommodation WHERE location = ?",
+    )
+    .get(location);
+  return row ? rowToAccommodation(row) : null;
+}
+
+export function upsertAccommodation(
+  location: string,
+  input: AccommodationUpsert,
+): Accommodation {
+  const existing = getAccommodation(location);
+  const placeIdChanged =
+    !existing || (input.placeId ?? null) !== existing.placeId;
+  const addressChanged =
+    !existing || (input.address ?? null) !== existing.address;
+  const nameChanged = !existing || input.name !== existing.name;
+  const shouldClearCoords = placeIdChanged || addressChanged || nameChanged;
+
+  db.prepare(
+    `INSERT INTO accommodation (location, name, address, place_id, link, notes, lat, lon)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(location) DO UPDATE SET
+       name = excluded.name,
+       address = excluded.address,
+       place_id = excluded.place_id,
+       link = excluded.link,
+       notes = excluded.notes
+       ${shouldClearCoords ? ", lat = NULL, lon = NULL" : ""}`,
+  ).run(
+    location,
+    input.name,
+    input.address ?? null,
+    input.placeId ?? null,
+    input.link || null,
+    input.notes ?? null,
+    existing && !shouldClearCoords ? existing.lat : null,
+    existing && !shouldClearCoords ? existing.lon : null,
+  );
+  return getAccommodation(location)!;
+}
+
+export function setAccommodationCoords(
+  location: string,
+  lat: number,
+  lon: number,
+  placeId: string | null,
+): void {
+  db.prepare(
+    "UPDATE accommodation SET lat = ?, lon = ?, place_id = COALESCE(?, place_id) WHERE location = ?",
+  ).run(lat, lon, placeId, location);
+}
+
+export function deleteAccommodation(location: string): boolean {
+  const result = db
+    .prepare("DELETE FROM accommodation WHERE location = ?")
+    .run(location);
+  return result.changes > 0;
 }
 
 export function findActivityByNaturalKey(

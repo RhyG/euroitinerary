@@ -123,3 +123,24 @@ export interface Day {
   position: number;
   activities: Activity[];
 }
+
+export const accommodationUpsertSchema = z.object({
+  name: z.string().min(1),
+  address: z.string().nullish(),
+  placeId: z.string().nullish(),
+  link: z.string().url().nullish().or(z.literal("")),
+  notes: z.string().nullish(),
+});
+
+export type AccommodationUpsert = z.infer<typeof accommodationUpsertSchema>;
+
+export interface Accommodation {
+  location: string;
+  name: string;
+  address: string | null;
+  lat: number | null;
+  lon: number | null;
+  placeId: string | null;
+  link: string | null;
+  notes: string | null;
+}
