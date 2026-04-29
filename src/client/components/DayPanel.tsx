@@ -2,7 +2,8 @@ import { lazy, Suspense, useMemo, useState } from "react";
 import {
   DndContext,
   closestCenter,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   useSensor,
   useSensors,
   type DragEndEvent,
@@ -74,8 +75,11 @@ export function DayPanel({ day, today }: Props) {
   }
 
   const sensors = useSensors(
-    useSensor(PointerSensor, {
+    useSensor(MouseSensor, {
       activationConstraint: { distance: 6 },
+    }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 180, tolerance: 6 },
     }),
   );
 
@@ -251,7 +255,7 @@ export function DayPanel({ day, today }: Props) {
           onDragEnd={onDragEnd}
         >
           <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-            <div className="space-y-2">
+            <div data-no-swipe className="space-y-2">
               {ordered.map((a) => (
                 <ActivityCard
                   key={a.id}

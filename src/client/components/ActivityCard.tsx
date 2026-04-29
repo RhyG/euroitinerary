@@ -35,7 +35,7 @@ export function ActivityCard({ activity, dimmed, draggable, onEdit }: Props) {
   const style = draggable
     ? {
         transform: CSS.Transform.toString(transform),
-        transition,
+        transition: isDragging ? "none" : transition,
       }
     : undefined;
 
@@ -52,8 +52,9 @@ export function ActivityCard({ activity, dimmed, draggable, onEdit }: Props) {
       ref={draggable ? setNodeRef : undefined}
       style={{ ...style, height: CARD_HEIGHT }}
       className={cn(
-        "relative flex overflow-hidden rounded-2xl border border-stone-200 bg-white ring-1 transition",
+        "relative flex overflow-hidden rounded-2xl border border-stone-200 bg-white ring-1 transition-[opacity,box-shadow,background-color,border-color,color] [-webkit-touch-callout:none]",
         meta.ring,
+        draggable && "select-none",
         isDragging && "z-10 shadow-xl shadow-stone-400/40",
         activity.completed && "opacity-60",
         dimmed && "opacity-70",
@@ -65,8 +66,9 @@ export function ActivityCard({ activity, dimmed, draggable, onEdit }: Props) {
           aria-label="Reorder"
           {...attributes}
           {...listeners}
+          onContextMenu={(e) => e.preventDefault()}
           className={cn(
-            "flex w-7 shrink-0 touch-none cursor-grab items-center justify-center border-r border-stone-200 bg-stone-50 text-stone-400 active:cursor-grabbing",
+            "flex w-9 shrink-0 touch-none cursor-grab select-none items-center justify-center border-r border-stone-200 bg-stone-50 text-stone-400 [-webkit-touch-callout:none] active:cursor-grabbing",
             isDragging && "cursor-grabbing",
           )}
         >
