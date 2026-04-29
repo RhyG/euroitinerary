@@ -54,6 +54,7 @@ export const activityCreateSchema = z.object({
   name: z.string().min(1),
   category: z.enum(CATEGORIES).default("Other"),
   locationLabel: z.string().nullish(),
+  placeId: z.string().nullish(),
   openingHours: z.string().nullish(),
   bookingTime: z.string().regex(TimeRegex).nullish(),
   arrivalTime: z.string().regex(TimeRegex).nullish(),
@@ -74,6 +75,12 @@ export const activityUpdateSchema = activityCreateSchema.partial().extend({
 });
 
 export type ActivityUpdate = z.infer<typeof activityUpdateSchema>;
+
+export interface PlaceSuggestion {
+  placeId: string;
+  primaryText: string;
+  secondaryText: string;
+}
 
 export const reorderSchema = z.object({
   date: z.string().regex(DateRegex),

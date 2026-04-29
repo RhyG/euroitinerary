@@ -24,8 +24,10 @@ import {
   updateActivity,
 } from "../lib/repo.js";
 import {
+  autocomplete,
   fetchPhotoBytes,
   fetchPhotoName,
+  fetchPlaceDetails,
   geocode,
 } from "../lib/places.js";
 
@@ -56,6 +58,7 @@ api.use("/activities/*", requireAuth);
 api.use("/activities", requireAuth);
 api.use("/photo/*", requireAuth);
 api.use("/geocode", requireAuth);
+api.use("/places/*", requireAuth);
 
 api.get("/days", (c) => c.json(getAllDays()));
 
@@ -72,7 +75,12 @@ api.post("/activities", async (c) => {
     return c.json({ error: "invalid", issues: parsed.error.issues }, 400);
   }
   const activity = createActivity(parsed.data);
-  void backgroundGeocode(activity.id, activity.locationLabel ?? activity.name, activity.location);
+  void backgroundEnrich(
+    activity.id,
+    activity.locationLabel ?? activity.name,
+    activity.location,
+    activity.placeId,
+  );
   return c.json(activity, 201);
 });
 
@@ -84,8 +92,17 @@ api.patch("/activities/:id", async (c) => {
   }
   const updated = updateActivity(c.req.param("id"), parsed.data);
   if (!updated) return c.json({ error: "not_found" }, 404);
-  if (parsed.data.locationLabel !== undefined || parsed.data.name !== undefined) {
-    void backgroundGeocode(updated.id, updated.locationLabel ?? updated.name, updated.location);
+  if (
+    parsed.data.locationLabel !== undefined ||
+    parsed.data.name !== undefined ||
+    parsed.data.placeId !== undefined
+  ) {
+    void backgroundEnrich(
+      updated.id,
+      updated.locationLabel ?? updated.name,
+      updated.location,
+      updated.placeId,
+    );
   }
   return c.json(updated);
 });
@@ -128,6 +145,14 @@ api.get("/photo/:id{.+\\.jpg}", async (c) => {
   });
 });
 
+api.get("/places/autocomplete", async (c) => {
+  const q = (c.req.query("q") ?? "").trim();
+  const city = c.req.query("city") ?? null;
+  if (q.length < 2) return c.json({ suggestions: [] });
+  const suggestions = await autocomplete(q, city);
+  return c.json({ suggestions });
+});
+
 api.post("/geocode", async (c) => {
   const body = await c.req.json().catch(() => ({}));
   const parsed = z
@@ -150,8 +175,20 @@ api.post("/geocode", async (c) => {
   return c.json({ ok: true, ...result, photoName });
 });
 
-async function backgroundGeocode(id: string, query: string, city: string): Promise<void> {
+async function backgroundEnrich(
+  id: string,
+  query: string,
+  city: string,
+  placeId: string | null,
+): Promise<void> {
   try {
+    if (placeId) {
+      const details = await fetchPlaceDetails(placeId);
+      if (!details) return;
+      setActivityCoords(id, details.lat, details.lon, placeId);
+      if (details.photoName) setActivityPhotoName(id, details.photoName);
+      return;
+    }
     const result = await geocode(query, city);
     if (!result) return;
     setActivityCoords(id, result.lat, result.lon, result.placeId);

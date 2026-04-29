@@ -3,6 +3,7 @@ import type {
   ActivityCreate,
   ActivityUpdate,
   Day,
+  PlaceSuggestion,
 } from "@shared/types";
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
@@ -63,6 +64,10 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ date, ids }),
     }),
+  placesAutocomplete: (q: string, city: string) =>
+    request<{ suggestions: PlaceSuggestion[] }>(
+      `/api/places/autocomplete?q=${encodeURIComponent(q)}&city=${encodeURIComponent(city)}`,
+    ),
 };
 
 export function photoUrl(activityId: string, w = 800, h = 400): string {

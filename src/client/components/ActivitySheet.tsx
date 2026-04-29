@@ -12,6 +12,7 @@ import {
 } from "@shared/types";
 import { api } from "../lib/api";
 import { cn } from "../lib/cn";
+import { LocationAutocomplete } from "./LocationAutocomplete";
 
 interface CreateProps {
   mode: "create";
@@ -32,6 +33,7 @@ interface FormState {
   name: string;
   category: Category;
   locationLabel: string;
+  placeId: string | null;
   openingHours: string;
   bookingTime: string;
   arrivalTime: string;
@@ -53,6 +55,7 @@ function fromActivity(a: Activity): FormState {
     name: a.name,
     category: a.category,
     locationLabel: a.locationLabel ?? "",
+    placeId: a.placeId,
     openingHours: a.openingHours ?? "",
     bookingTime: a.bookingTime ?? "",
     arrivalTime: a.arrivalTime ?? "",
@@ -85,6 +88,7 @@ function toCreatePayload(f: FormState): ActivityCreate {
     name: deriveName(f),
     category: f.category,
     locationLabel: f.locationLabel.trim() || null,
+    placeId: f.placeId,
     openingHours: f.openingHours.trim() || null,
     bookingTime: f.bookingTime || null,
     arrivalTime: f.arrivalTime || null,
@@ -113,6 +117,7 @@ export function ActivitySheet(props: Props) {
       name: "",
       category: "Other",
       locationLabel: "",
+      placeId: null,
       openingHours: "",
       bookingTime: "",
       arrivalTime: "",
@@ -390,12 +395,12 @@ export function ActivitySheet(props: Props) {
           ) : (
             <>
               <Field label="Location / address">
-                <input
-                  type="text"
+                <LocationAutocomplete
                   value={form.locationLabel}
-                  onChange={(e) =>
-                    setForm({ ...form, locationLabel: e.target.value })
+                  onChange={(value, placeId) =>
+                    setForm({ ...form, locationLabel: value, placeId })
                   }
+                  cityHint={form.location}
                   placeholder="Used for map lookup"
                   className={inputCls}
                 />

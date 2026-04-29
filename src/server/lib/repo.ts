@@ -159,15 +159,16 @@ export function createActivity(input: ActivityCreate): Activity {
 
   db.prepare(
     `INSERT INTO activity
-      (id, day_id, name, category, location_label, opening_hours,
+      (id, day_id, name, category, location_label, place_id, opening_hours,
        booking_time, arrival_time, booking_ref, transport_type, start_location, end_location, requires_ticket, ticket_purchased, link, notes, completed, position)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`,
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`,
   ).run(
     id,
     day.id,
     input.name,
     input.category,
     input.locationLabel ?? input.name,
+    input.placeId ?? null,
     input.openingHours ?? null,
     input.bookingTime ?? null,
     input.arrivalTime ?? null,
@@ -204,6 +205,7 @@ export function updateActivity(
     name: ["name", patch.name],
     category: ["category", patch.category],
     locationLabel: ["location_label", patch.locationLabel],
+    placeId: ["place_id", patch.placeId],
     openingHours: ["opening_hours", patch.openingHours],
     bookingTime: ["booking_time", patch.bookingTime],
     arrivalTime: ["arrival_time", patch.arrivalTime],
