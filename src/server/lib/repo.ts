@@ -18,10 +18,12 @@ interface ActivityRow {
   place_id: string | null;
   photo_name: string | null;
   opening_hours: string | null;
-  best_visit_time: string | null;
   booking_time: string | null;
   arrival_time: string | null;
   booking_ref: string | null;
+  transport_type: string | null;
+  start_location: string | null;
+  end_location: string | null;
   requires_ticket: number;
   ticket_purchased: number;
   link: string | null;
@@ -53,10 +55,12 @@ function rowToActivity(row: ActivityRow): Activity {
     placeId: row.place_id,
     photoName: row.photo_name,
     openingHours: row.opening_hours,
-    bestVisitTime: row.best_visit_time,
     bookingTime: row.booking_time,
     arrivalTime: row.arrival_time,
     bookingRef: row.booking_ref,
+    transportType: row.transport_type,
+    startLocation: row.start_location,
+    endLocation: row.end_location,
     requiresTicket: !!row.requires_ticket,
     ticketPurchased: !!row.ticket_purchased,
     link: row.link,
@@ -155,9 +159,9 @@ export function createActivity(input: ActivityCreate): Activity {
 
   db.prepare(
     `INSERT INTO activity
-      (id, day_id, name, category, location_label, opening_hours, best_visit_time,
-       booking_time, arrival_time, booking_ref, requires_ticket, ticket_purchased, link, notes, completed, position)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`,
+      (id, day_id, name, category, location_label, opening_hours,
+       booking_time, arrival_time, booking_ref, transport_type, start_location, end_location, requires_ticket, ticket_purchased, link, notes, completed, position)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`,
   ).run(
     id,
     day.id,
@@ -165,10 +169,12 @@ export function createActivity(input: ActivityCreate): Activity {
     input.category,
     input.locationLabel ?? input.name,
     input.openingHours ?? null,
-    input.bestVisitTime ?? null,
     input.bookingTime ?? null,
     input.arrivalTime ?? null,
     input.bookingRef ?? null,
+    input.transportType ?? null,
+    input.startLocation ?? null,
+    input.endLocation ?? null,
     input.requiresTicket ? 1 : 0,
     input.ticketPurchased ? 1 : 0,
     input.link || null,
@@ -199,10 +205,12 @@ export function updateActivity(
     category: ["category", patch.category],
     locationLabel: ["location_label", patch.locationLabel],
     openingHours: ["opening_hours", patch.openingHours],
-    bestVisitTime: ["best_visit_time", patch.bestVisitTime],
     bookingTime: ["booking_time", patch.bookingTime],
     arrivalTime: ["arrival_time", patch.arrivalTime],
     bookingRef: ["booking_ref", patch.bookingRef],
+    transportType: ["transport_type", patch.transportType],
+    startLocation: ["start_location", patch.startLocation],
+    endLocation: ["end_location", patch.endLocation],
     requiresTicket: [
       "requires_ticket",
       patch.requiresTicket === undefined

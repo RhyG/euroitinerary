@@ -32,6 +32,19 @@ export function normalizeCategory(raw: string | null | undefined): Category {
   return match ?? "Other";
 }
 
+export const TRANSPORT_TYPES = ["Flight", "Train", "Ferry", "Bus", "Car"] as const;
+
+export function transportEmoji(type: string | null | undefined): string {
+  switch ((type ?? "").toLowerCase()) {
+    case "flight": return "✈️";
+    case "train": return "🚆";
+    case "ferry": return "⛴️";
+    case "bus": return "🚌";
+    case "car": return "🚗";
+    default: return "🚆";
+  }
+}
+
 const TimeRegex = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DateRegex = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -42,10 +55,12 @@ export const activityCreateSchema = z.object({
   category: z.enum(CATEGORIES).default("Other"),
   locationLabel: z.string().nullish(),
   openingHours: z.string().nullish(),
-  bestVisitTime: z.string().nullish(),
   bookingTime: z.string().regex(TimeRegex).nullish(),
   arrivalTime: z.string().regex(TimeRegex).nullish(),
   bookingRef: z.string().nullish(),
+  transportType: z.string().nullish(),
+  startLocation: z.string().nullish(),
+  endLocation: z.string().nullish(),
   requiresTicket: z.boolean().default(false),
   ticketPurchased: z.boolean().default(false),
   link: z.string().url().nullish().or(z.literal("")),
@@ -80,10 +95,12 @@ export interface Activity {
   placeId: string | null;
   photoName: string | null;
   openingHours: string | null;
-  bestVisitTime: string | null;
   bookingTime: string | null;
   arrivalTime: string | null;
   bookingRef: string | null;
+  transportType: string | null;
+  startLocation: string | null;
+  endLocation: string | null;
   requiresTicket: boolean;
   ticketPurchased: boolean;
   link: string | null;

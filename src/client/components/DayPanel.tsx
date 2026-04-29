@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import {
   DndContext,
   closestCenter,
@@ -13,11 +13,15 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Clock } from "lucide-react";
+import { Clock, List, Map as MapIcon } from "lucide-react";
 import type { Activity, Day } from "@shared/types";
 import { ActivityCard } from "./ActivityCard";
 import { ActivitySheet } from "./ActivitySheet";
 import { api } from "../lib/api";
+
+const DayMap = lazy(() =>
+  import("./DayMap").then((m) => ({ default: m.DayMap })),
+);
 import { formatDayLong } from "../lib/dates";
 import { cn } from "../lib/cn";
 
@@ -30,6 +34,7 @@ export function DayPanel({ day, today }: Props) {
   const qc = useQueryClient();
   const [orderedIds, setOrderedIds] = useState<string[] | null>(null);
   const [editing, setEditing] = useState<Activity | null>(null);
+  const [view, setView] = useState<"list" | "map">("list");
   const isPast = day.date < today;
   const isToday = day.date === today;
 
@@ -123,26 +128,56 @@ export function DayPanel({ day, today }: Props) {
         </div>
         <div className="mt-0.5 flex items-center justify-between gap-2">
           <p className="text-sm text-stone-500">{day.location}</p>
-          {timedCount >= 2 && (
-            <button
-              type="button"
-              onClick={sortByTime}
-              className="flex items-center gap-1 rounded-full bg-stone-200 px-2.5 py-0.5 text-[11px] font-medium text-stone-700 active:bg-stone-300"
-            >
-              <Clock size={11} />
-              Sort by time
-            </button>
-          )}
+          <div className="flex items-center gap-1.5">
+            {view === "list" && timedCount >= 2 && (
+              <button
+                type="button"
+                onClick={sortByTime}
+                className="flex items-center gap-1 rounded-full bg-stone-200 px-2.5 py-0.5 text-[11px] font-medium text-stone-700 active:bg-stone-300"
+              >
+                <Clock size={11} />
+                Sort by time
+              </button>
+            )}
+            {day.activities.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setView(view === "list" ? "map" : "list")}
+                aria-label={view === "list" ? "Show map" : "Show list"}
+                className="flex items-center gap-1 rounded-full bg-stone-200 px-2.5 py-0.5 text-[11px] font-medium text-stone-700 active:bg-stone-300"
+              >
+                {view === "list" ? <MapIcon size={11} /> : <List size={11} />}
+                {view === "list" ? "Map" : "List"}
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
       {day.activities.length === 0 && (
         <p className="rounded-xl border border-dashed border-stone-300 px-4 py-8 text-center text-sm text-stone-500">
-          No activities for this day
+          Nothing planned yet
         </p>
       )}
 
-      {ordered.length > 0 && (
+      {view === "map" && ordered.length > 0 && (
+        <div
+          data-no-swipe
+          className="h-[70vh] overflow-hidden rounded-2xl border border-stone-200"
+        >
+          <Suspense
+            fallback={
+              <div className="flex h-full items-center justify-center text-sm text-stone-500">
+                Loading map…
+              </div>
+            }
+          >
+            <DayMap activities={ordered} />
+          </Suspense>
+        </div>
+      )}
+
+      {view === "list" && ordered.length > 0 && (
         <DndContext
           sensors={sensors}
           collisionDetection={closestCenter}

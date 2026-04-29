@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import useEmblaCarousel from "embla-carousel-react";
+import { eachDayOfInterval, format, parseISO } from "date-fns";
 import { LogOut, Plus } from "lucide-react";
 import { api } from "../lib/api";
 import { DayPanel } from "../components/DayPanel";
@@ -11,12 +12,41 @@ import { IosInstallHint } from "../components/IosInstallHint";
 import { todayIsoLocal } from "../lib/dates";
 import type { Day } from "@shared/types";
 
+function fillMissingDates(days: Day[]): Day[] {
+  if (days.length === 0) return [];
+  const sorted = [...days].sort((a, b) => a.date.localeCompare(b.date));
+  const dates = eachDayOfInterval({
+    start: parseISO(sorted[0]!.date),
+    end: parseISO(sorted[sorted.length - 1]!.date),
+  });
+  const byDate = new Map(sorted.map((d) => [d.date, d]));
+  let lastLocation = sorted[0]!.location;
+  return dates.map((d) => {
+    const iso = format(d, "yyyy-MM-dd");
+    const real = byDate.get(iso);
+    if (real) {
+      lastLocation = real.location;
+      return real;
+    }
+    return {
+      id: `synth-${iso}`,
+      date: iso,
+      location: lastLocation,
+      position: 0,
+      activities: [],
+    };
+  });
+}
+
 export function DaysScreen() {
   const params = useParams<{ date?: string }>();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const daysQuery = useQuery({ queryKey: ["days"], queryFn: api.days });
-  const days = useMemo(() => daysQuery.data ?? [], [daysQuery.data]);
+  const days = useMemo(
+    () => fillMissingDates(daysQuery.data ?? []),
+    [daysQuery.data],
+  );
   const today = todayIsoLocal();
 
   const initialDate = useMemo(() => {
@@ -36,6 +66,11 @@ export function DaysScreen() {
   const [emblaRef, emblaApi] = useEmblaCarousel({
     startIndex: initialIndex,
     duration: 22,
+    watchDrag: (_api, e) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return true;
+      return !target.closest("[data-no-swipe]");
+    },
   });
   const [activeIdx, setActiveIdx] = useState(initialIndex);
   const lastSyncedDate = useRef<string | null>(null);

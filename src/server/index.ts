@@ -8,6 +8,12 @@ import api from "./routes/api.js";
 import { autoImportFromDataDir } from "./lib/autoImport.js";
 
 const app = new Hono();
+
+app.use("*", async (c, next) => {
+  await next();
+  c.res.headers.set("X-Robots-Tag", "noindex, nofollow");
+});
+
 app.route("/api", api);
 
 const distDir = path.resolve("dist/client");

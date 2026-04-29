@@ -1,4 +1,4 @@
-app = "eurosummer"
+app = "euroitinerary"
 primary_region = "fra"
 
 [build]
@@ -21,7 +21,7 @@ primary_region = "fra"
   #   APP_PASSWORD, SESSION_SECRET, GOOGLE_PLACES_KEY
 
 [[mounts]]
-  source = "eurosummer_data"
+  source = "euroitinerary_data"
   destination = "/data"
 
 [[vm]]

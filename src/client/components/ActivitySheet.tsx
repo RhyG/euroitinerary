@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Trash2, X } from "lucide-react";
 import {
   CATEGORIES,
+  TRANSPORT_TYPES,
   type Activity,
   type ActivityCreate,
   type ActivityUpdate,
@@ -32,14 +33,17 @@ interface FormState {
   category: Category;
   locationLabel: string;
   openingHours: string;
-  bestVisitTime: string;
   bookingTime: string;
   arrivalTime: string;
   bookingRef: string;
+  transportType: string;
+  startLocation: string;
+  endLocation: string;
   requiresTicket: boolean;
   ticketPurchased: boolean;
   link: string;
   notes: string;
+  completed: boolean;
 }
 
 function fromActivity(a: Activity): FormState {
@@ -50,29 +54,44 @@ function fromActivity(a: Activity): FormState {
     category: a.category,
     locationLabel: a.locationLabel ?? "",
     openingHours: a.openingHours ?? "",
-    bestVisitTime: a.bestVisitTime ?? "",
     bookingTime: a.bookingTime ?? "",
     arrivalTime: a.arrivalTime ?? "",
     bookingRef: a.bookingRef ?? "",
+    transportType: a.transportType ?? "",
+    startLocation: a.startLocation ?? "",
+    endLocation: a.endLocation ?? "",
     requiresTicket: a.requiresTicket,
     ticketPurchased: a.ticketPurchased,
     link: a.link ?? "",
     notes: a.notes ?? "",
+    completed: a.completed,
   };
+}
+
+function deriveName(f: FormState): string {
+  if (f.category === "Transit") {
+    const start = f.startLocation.trim();
+    const end = f.endLocation.trim();
+    if (start && end) return `${start} → ${end}`;
+    return start || end || f.name.trim();
+  }
+  return f.name.trim();
 }
 
 function toCreatePayload(f: FormState): ActivityCreate {
   return {
     date: f.date,
     location: f.location.trim() || "Unknown",
-    name: f.name.trim(),
+    name: deriveName(f),
     category: f.category,
     locationLabel: f.locationLabel.trim() || null,
     openingHours: f.openingHours.trim() || null,
-    bestVisitTime: f.bestVisitTime.trim() || null,
     bookingTime: f.bookingTime || null,
     arrivalTime: f.arrivalTime || null,
     bookingRef: f.bookingRef.trim() || null,
+    transportType: f.transportType.trim() || null,
+    startLocation: f.startLocation.trim() || null,
+    endLocation: f.endLocation.trim() || null,
     requiresTicket: f.requiresTicket,
     ticketPurchased: f.requiresTicket ? f.ticketPurchased : false,
     link: f.link.trim() || undefined,
@@ -81,7 +100,7 @@ function toCreatePayload(f: FormState): ActivityCreate {
 }
 
 function toUpdatePayload(f: FormState): ActivityUpdate {
-  return toCreatePayload(f);
+  return { ...toCreatePayload(f), completed: f.completed };
 }
 
 export function ActivitySheet(props: Props) {
@@ -95,14 +114,17 @@ export function ActivitySheet(props: Props) {
       category: "Other",
       locationLabel: "",
       openingHours: "",
-      bestVisitTime: "",
       bookingTime: "",
       arrivalTime: "",
       bookingRef: "",
+      transportType: "",
+      startLocation: "",
+      endLocation: "",
       requiresTicket: false,
       ticketPurchased: false,
       link: "",
       notes: "",
+      completed: false,
     };
   });
 
@@ -138,7 +160,15 @@ export function ActivitySheet(props: Props) {
     },
   });
 
-  const canSave = form.name.trim().length > 0 && form.date && form.location.trim();
+  const canSave =
+    form.category === "Transit"
+      ? form.startLocation.trim().length > 0 &&
+        form.endLocation.trim().length > 0 &&
+        !!form.date &&
+        form.location.trim().length > 0
+      : form.name.trim().length > 0 &&
+        !!form.date &&
+        form.location.trim().length > 0;
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end sm:items-center sm:justify-center">
@@ -170,15 +200,58 @@ export function ActivitySheet(props: Props) {
           className="flex min-h-0 flex-1 flex-col"
         >
         <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
-          <Field label="Name">
-            <input
-              type="text"
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              autoFocus={props.mode === "create"}
-              className={inputCls}
-            />
-          </Field>
+          {props.mode === "edit" && (
+            <button
+              type="button"
+              onClick={() =>
+                setForm({ ...form, completed: !form.completed })
+              }
+              className={cn(
+                "flex w-full items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-medium transition",
+                form.completed
+                  ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                  : "border-stone-300 bg-white text-stone-700",
+              )}
+            >
+              <span
+                className={cn(
+                  "flex h-5 w-5 items-center justify-center rounded border",
+                  form.completed
+                    ? "border-emerald-600 bg-emerald-600 text-white"
+                    : "border-stone-300",
+                )}
+              >
+                {form.completed && (
+                  <svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 20 20"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden
+                  >
+                    <polyline points="4 11 8 15 16 6" />
+                  </svg>
+                )}
+              </span>
+              {form.completed ? "Done" : "Mark as done"}
+            </button>
+          )}
+
+          {form.category !== "Transit" && (
+            <Field label="Name">
+              <input
+                type="text"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                autoFocus={props.mode === "create"}
+                className={inputCls}
+              />
+            </Field>
+          )}
 
           <div className="grid grid-cols-2 gap-3">
             <Field label="Date">
@@ -199,40 +272,70 @@ export function ActivitySheet(props: Props) {
             </Field>
           </div>
 
-          <Field label="Category">
-            <div className="flex flex-wrap gap-1.5">
-              {CATEGORIES.map((c) => (
-                <button
-                  type="button"
-                  key={c}
-                  onClick={() => setForm({ ...form, category: c })}
-                  className={cn(
-                    "rounded-full px-3 py-1 text-xs font-medium transition",
-                    form.category === c
-                      ? "bg-accent text-white"
-                      : "bg-stone-200 text-stone-700",
-                  )}
-                >
-                  {c}
-                </button>
-              ))}
-            </div>
-          </Field>
-
-          <Field label="Location / address">
-            <input
-              type="text"
-              value={form.locationLabel}
-              onChange={(e) =>
-                setForm({ ...form, locationLabel: e.target.value })
-              }
-              placeholder="Used for map lookup"
-              className={inputCls}
-            />
-          </Field>
+          {form.category !== "Transit" && (
+            <Field label="Category">
+              <div className="flex flex-wrap gap-1.5">
+                {CATEGORIES.filter((c) => c !== "Transit").map((c) => (
+                  <button
+                    type="button"
+                    key={c}
+                    onClick={() => setForm({ ...form, category: c })}
+                    className={cn(
+                      "rounded-full px-3 py-1 text-xs font-medium transition",
+                      form.category === c
+                        ? "bg-accent text-white"
+                        : "bg-stone-200 text-stone-700",
+                    )}
+                  >
+                    {c}
+                  </button>
+                ))}
+              </div>
+            </Field>
+          )}
 
           {form.category === "Transit" ? (
             <>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Start">
+                  <input
+                    type="text"
+                    value={form.startLocation}
+                    onChange={(e) =>
+                      setForm({ ...form, startLocation: e.target.value })
+                    }
+                    className={inputCls}
+                    placeholder="e.g. Roma Termini"
+                  />
+                </Field>
+                <Field label="End">
+                  <input
+                    type="text"
+                    value={form.endLocation}
+                    onChange={(e) =>
+                      setForm({ ...form, endLocation: e.target.value })
+                    }
+                    className={inputCls}
+                    placeholder="e.g. Chiusi station"
+                  />
+                </Field>
+              </div>
+              <Field label="Transport">
+                <select
+                  value={form.transportType}
+                  onChange={(e) =>
+                    setForm({ ...form, transportType: e.target.value })
+                  }
+                  className={inputCls}
+                >
+                  <option value="">—</option>
+                  {TRANSPORT_TYPES.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+              </Field>
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Departure">
                   <input
@@ -269,7 +372,19 @@ export function ActivitySheet(props: Props) {
             </>
           ) : (
             <>
-              <div className="grid grid-cols-3 gap-3">
+              <Field label="Location / address">
+                <input
+                  type="text"
+                  value={form.locationLabel}
+                  onChange={(e) =>
+                    setForm({ ...form, locationLabel: e.target.value })
+                  }
+                  placeholder="Used for map lookup"
+                  className={inputCls}
+                />
+              </Field>
+
+              <div className="grid grid-cols-2 gap-3">
                 <Field label="Booking time">
                   <input
                     type="time"
@@ -278,17 +393,6 @@ export function ActivitySheet(props: Props) {
                       setForm({ ...form, bookingTime: e.target.value })
                     }
                     className={inputCls}
-                  />
-                </Field>
-                <Field label="Best visit">
-                  <input
-                    type="text"
-                    value={form.bestVisitTime}
-                    onChange={(e) =>
-                      setForm({ ...form, bestVisitTime: e.target.value })
-                    }
-                    className={inputCls}
-                    placeholder="Morning"
                   />
                 </Field>
                 <Field label="Hours">

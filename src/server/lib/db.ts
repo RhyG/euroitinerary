@@ -27,7 +27,6 @@ db.exec(`
     lon REAL,
     place_id TEXT,
     opening_hours TEXT,
-    best_visit_time TEXT,
     booking_time TEXT,
     requires_ticket INTEGER NOT NULL DEFAULT 0,
     ticket_purchased INTEGER NOT NULL DEFAULT 0,
@@ -53,4 +52,16 @@ if (!cols.includes("arrival_time")) {
 }
 if (!cols.includes("booking_ref")) {
   db.exec("ALTER TABLE activity ADD COLUMN booking_ref TEXT");
+}
+if (!cols.includes("transport_type")) {
+  db.exec("ALTER TABLE activity ADD COLUMN transport_type TEXT");
+}
+if (!cols.includes("start_location")) {
+  db.exec("ALTER TABLE activity ADD COLUMN start_location TEXT");
+}
+if (!cols.includes("end_location")) {
+  db.exec("ALTER TABLE activity ADD COLUMN end_location TEXT");
+}
+if (cols.includes("best_visit_time")) {
+  db.exec("ALTER TABLE activity DROP COLUMN best_visit_time");
 }
