@@ -124,11 +124,18 @@ export function TravelCard({ activity, dimmed, onClick }: Props) {
         )}
       </div>
 
-      {activity.bookingRef && (
-        <div className="flex flex-wrap items-center gap-1 text-[11px] text-stone-500">
-          <span className="rounded-full bg-stone-100 px-2 py-0.5 font-mono text-stone-700">
-            {activity.bookingRef}
-          </span>
+      {(activity.bookingRef || activity.notes) && (
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-stone-500">
+          {activity.bookingRef && (
+            <span className="rounded-full bg-stone-100 px-2 py-0.5 font-mono text-stone-700">
+              {activity.bookingRef}
+            </span>
+          )}
+          {activity.notes && (
+            <span className="whitespace-pre-line text-stone-600">
+              {activity.notes}
+            </span>
+          )}
         </div>
       )}
     </article>
