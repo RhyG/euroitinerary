@@ -79,6 +79,18 @@ if (!cols.includes("start_location")) {
 if (!cols.includes("end_location")) {
   db.exec("ALTER TABLE activity ADD COLUMN end_location TEXT");
 }
+if (!cols.includes("flight_number")) {
+  db.exec("ALTER TABLE activity ADD COLUMN flight_number TEXT");
+}
+if (!cols.includes("provider")) {
+  db.exec("ALTER TABLE activity ADD COLUMN provider TEXT");
+}
+if (!cols.includes("arrival_date")) {
+  db.exec("ALTER TABLE activity ADD COLUMN arrival_date TEXT");
+}
+if (!cols.includes("via")) {
+  db.exec("ALTER TABLE activity ADD COLUMN via TEXT");
+}
 if (cols.includes("best_visit_time")) {
   db.exec("ALTER TABLE activity DROP COLUMN best_visit_time");
 }

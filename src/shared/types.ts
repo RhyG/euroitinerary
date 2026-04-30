@@ -45,6 +45,20 @@ export function transportEmoji(type: string | null | undefined): string {
   }
 }
 
+export interface ViaStop {
+  location: string;
+  arrivalTime?: string | null;
+  departureTime?: string | null;
+  flightNumber?: string | null;
+}
+
+export const viaStopSchema = z.object({
+  location: z.string().min(1),
+  arrivalTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullish(),
+  departureTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullish(),
+  flightNumber: z.string().nullish(),
+});
+
 const TimeRegex = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DateRegex = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -58,10 +72,14 @@ export const activityCreateSchema = z.object({
   openingHours: z.string().nullish(),
   bookingTime: z.string().regex(TimeRegex).nullish(),
   arrivalTime: z.string().regex(TimeRegex).nullish(),
+  arrivalDate: z.string().regex(DateRegex).nullish(),
   bookingRef: z.string().nullish(),
   transportType: z.string().nullish(),
   startLocation: z.string().nullish(),
   endLocation: z.string().nullish(),
+  flightNumber: z.string().nullish(),
+  provider: z.string().nullish(),
+  via: z.array(viaStopSchema).nullish(),
   requiresTicket: z.boolean().default(false),
   ticketPurchased: z.boolean().default(false),
   link: z.string().url().nullish().or(z.literal("")),
@@ -104,10 +122,14 @@ export interface Activity {
   openingHours: string | null;
   bookingTime: string | null;
   arrivalTime: string | null;
+  arrivalDate: string | null;
   bookingRef: string | null;
   transportType: string | null;
   startLocation: string | null;
   endLocation: string | null;
+  flightNumber: string | null;
+  provider: string | null;
+  via: ViaStop[];
   requiresTicket: boolean;
   ticketPurchased: boolean;
   link: string | null;

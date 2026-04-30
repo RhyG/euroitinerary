@@ -18,6 +18,7 @@ import { Clock, ExternalLink, Home, List, Map as MapIcon, Pencil } from "lucide-
 import type { Accommodation, Activity, Day } from "@shared/types";
 import { ActivityCard } from "./ActivityCard";
 import { ActivitySheet } from "./ActivitySheet";
+import { TravelSheet } from "./TravelSheet";
 import { AccommodationSheet } from "./AccommodationSheet";
 import { api, appleMapsUrl } from "../lib/api";
 
@@ -270,7 +271,14 @@ export function DayPanel({ day, today }: Props) {
         </DndContext>
       )}
 
-      {editing && (
+      {editing && editing.category === "Transit" && (
+        <TravelSheet
+          mode="edit"
+          activity={editing}
+          onClose={() => setEditing(null)}
+        />
+      )}
+      {editing && editing.category !== "Transit" && (
         <ActivitySheet
           mode="edit"
           activity={editing}

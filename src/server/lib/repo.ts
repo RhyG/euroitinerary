@@ -7,6 +7,7 @@ import type {
   ActivityCreate,
   ActivityUpdate,
   Day,
+  ViaStop,
 } from "../../shared/types.js";
 
 interface ActivityRow {
@@ -22,10 +23,14 @@ interface ActivityRow {
   opening_hours: string | null;
   booking_time: string | null;
   arrival_time: string | null;
+  arrival_date: string | null;
   booking_ref: string | null;
   transport_type: string | null;
   start_location: string | null;
   end_location: string | null;
+  flight_number: string | null;
+  provider: string | null;
+  via: string | null;
   requires_ticket: number;
   ticket_purchased: number;
   link: string | null;
@@ -34,6 +39,22 @@ interface ActivityRow {
   position: number;
   date: string;
   location: string;
+}
+
+function parseVia(json: string | null): ViaStop[] {
+  if (!json) return [];
+  try {
+    const parsed = JSON.parse(json);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((v): v is ViaStop => v && typeof v.location === "string");
+  } catch {
+    return [];
+  }
+}
+
+function serializeVia(via: ViaStop[] | null | undefined): string | null {
+  if (!via || via.length === 0) return null;
+  return JSON.stringify(via);
 }
 
 interface DayRow {
@@ -59,10 +80,14 @@ function rowToActivity(row: ActivityRow): Activity {
     openingHours: row.opening_hours,
     bookingTime: row.booking_time,
     arrivalTime: row.arrival_time,
+    arrivalDate: row.arrival_date,
     bookingRef: row.booking_ref,
     transportType: row.transport_type,
     startLocation: row.start_location,
     endLocation: row.end_location,
+    flightNumber: row.flight_number,
+    provider: row.provider,
+    via: parseVia(row.via),
     requiresTicket: !!row.requires_ticket,
     ticketPurchased: !!row.ticket_purchased,
     link: row.link,
@@ -162,8 +187,8 @@ export function createActivity(input: ActivityCreate): Activity {
   db.prepare(
     `INSERT INTO activity
       (id, day_id, name, category, location_label, place_id, opening_hours,
-       booking_time, arrival_time, booking_ref, transport_type, start_location, end_location, requires_ticket, ticket_purchased, link, notes, completed, position)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`,
+       booking_time, arrival_time, arrival_date, booking_ref, transport_type, start_location, end_location, flight_number, provider, via, requires_ticket, ticket_purchased, link, notes, completed, position)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`,
   ).run(
     id,
     day.id,
@@ -174,10 +199,14 @@ export function createActivity(input: ActivityCreate): Activity {
     input.openingHours ?? null,
     input.bookingTime ?? null,
     input.arrivalTime ?? null,
+    input.arrivalDate ?? null,
     input.bookingRef ?? null,
     input.transportType ?? null,
     input.startLocation ?? null,
     input.endLocation ?? null,
+    input.flightNumber ?? null,
+    input.provider ?? null,
+    serializeVia(input.via ?? null),
     input.requiresTicket ? 1 : 0,
     input.ticketPurchased ? 1 : 0,
     input.link || null,
@@ -211,10 +240,14 @@ export function updateActivity(
     openingHours: ["opening_hours", patch.openingHours],
     bookingTime: ["booking_time", patch.bookingTime],
     arrivalTime: ["arrival_time", patch.arrivalTime],
+    arrivalDate: ["arrival_date", patch.arrivalDate],
     bookingRef: ["booking_ref", patch.bookingRef],
     transportType: ["transport_type", patch.transportType],
     startLocation: ["start_location", patch.startLocation],
     endLocation: ["end_location", patch.endLocation],
+    flightNumber: ["flight_number", patch.flightNumber],
+    provider: ["provider", patch.provider],
+    via: ["via", patch.via === undefined ? undefined : serializeVia(patch.via)],
     requiresTicket: [
       "requires_ticket",
       patch.requiresTicket === undefined
@@ -436,5 +469,25 @@ export function findActivityByNaturalKey(
        WHERE a.day_id = ? AND a.name = ?`,
     )
     .get(day.id, name);
+  return row ? rowToActivity(row) : null;
+}
+
+export function findTravelByEndpoints(
+  date: string,
+  startLocation: string,
+  endLocation: string,
+): Activity | null {
+  const day = db
+    .prepare<[string], DayRow>("SELECT * FROM day WHERE date = ?")
+    .get(date);
+  if (!day) return null;
+  const row = db
+    .prepare<[string, string, string], ActivityRow>(
+      `SELECT a.*, d.date AS date, d.location AS location
+       FROM activity a JOIN day d ON d.id = a.day_id
+       WHERE a.day_id = ? AND a.category = 'Transit'
+         AND a.start_location = ? AND a.end_location = ?`,
+    )
+    .get(day.id, startLocation, endLocation);
   return row ? rowToActivity(row) : null;
 }

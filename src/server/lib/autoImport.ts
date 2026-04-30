@@ -4,10 +4,12 @@ import { parseCsv, parseTravelCsv } from "./csv.js";
 import {
   createActivity,
   findActivityByNaturalKey,
+  findTravelByEndpoints,
   isCsvSeen,
   markCsvSeen,
   setActivityCoords,
   setActivityPhotoName,
+  updateActivity,
 } from "./repo.js";
 import { fetchPhotoName, geocode } from "./places.js";
 
@@ -43,16 +45,39 @@ export async function autoImportFromDataDir(): Promise<void> {
       console.warn(`[seed:${file}] ${w}`);
     }
     for (const a of activities) {
-      if (isCsvSeen(a.date, a.name)) {
-        suppressed++;
-        continue;
-      }
-      const existing = findActivityByNaturalKey(a.date, a.name);
+      // For travel rows, also search by (date, start, end) so backfill survives
+      // user-edited names. For activity rows, name is the natural key.
+      const existing =
+        findActivityByNaturalKey(a.date, a.name) ??
+        (isTravel && a.startLocation && a.endLocation
+          ? findTravelByEndpoints(a.date, a.startLocation, a.endLocation)
+          : null);
+
       if (existing) {
+        if (isTravel) {
+          // Backfill new travel fields from CSV if they're empty on the existing row.
+          const patch: Parameters<typeof updateActivity>[1] = {};
+          if (!existing.bookingRef && a.bookingRef) patch.bookingRef = a.bookingRef;
+          if (!existing.flightNumber && a.flightNumber) patch.flightNumber = a.flightNumber;
+          if (!existing.provider && a.provider) patch.provider = a.provider;
+          if (!existing.arrivalDate && a.arrivalDate) patch.arrivalDate = a.arrivalDate;
+          if (existing.via.length === 0 && a.via && a.via.length > 0) patch.via = a.via;
+          if (!existing.notes && a.notes) patch.notes = a.notes;
+          if (Object.keys(patch).length > 0) {
+            updateActivity(existing.id, patch);
+          }
+        }
         markCsvSeen(a.date, a.name);
         skipped++;
         continue;
       }
+
+      if (isCsvSeen(a.date, a.name)) {
+        // No existing match and previously seen → user deleted, respect it.
+        suppressed++;
+        continue;
+      }
+
       const created = createActivity(a);
       markCsvSeen(a.date, a.name);
       inserted++;

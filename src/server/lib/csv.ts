@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import { parse } from "csv-parse/sync";
 import { normalizeCategory } from "../../shared/types.js";
-import type { ActivityCreate } from "../../shared/types.js";
+import type { ActivityCreate, ViaStop } from "../../shared/types.js";
 
 const MONTHS: Record<string, number> = {
   jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6,
@@ -96,6 +96,154 @@ function parseDateTimeLabel(
   };
 }
 
+const FLIGHT_CODE = "(?:[A-Z]{2}|[A-Z]\\d|\\d[A-Z])\\s?\\d{1,4}[A-Z]?";
+const FLIGHT_LINE_RE = new RegExp(`^Flight\\s+(${FLIGHT_CODE})\\s*$`, "i");
+const FLIGHT_BARE_LINE_RE = new RegExp(`^(${FLIGHT_CODE})$`);
+const REF_RE = /\bRef\s+([A-Z0-9]{4,})\b/i;
+
+const AIRLINE_PREFIXES: Record<string, string> = {
+  EK: "Emirates",
+  QF: "Qantas",
+  LX: "Swiss",
+  LH: "Lufthansa",
+  BA: "British Airways",
+  AF: "Air France",
+  KL: "KLM",
+  AZ: "ITA Airways",
+  OA: "Olympic Air",
+  A3: "Aegean",
+  EI: "Aer Lingus",
+  TK: "Turkish Airlines",
+  EY: "Etihad",
+};
+
+function airlineFromFlight(flight: string | null): string | null {
+  if (!flight) return null;
+  const m = flight.toUpperCase().match(/^([A-Z]{2}|[A-Z]\d|\d[A-Z])/);
+  if (!m) return null;
+  return AIRLINE_PREFIXES[m[1]!] ?? null;
+}
+
+function normalizeFlightCode(code: string): string {
+  // "LX1683" → "LX 1683", "A3 349" → "A3 349"
+  const m = code.toUpperCase().match(/^([A-Z]{2}|[A-Z]\d|\d[A-Z])\s?(\d{1,4}[A-Z]?)$/);
+  if (!m) return code;
+  return `${m[1]} ${m[2]}`;
+}
+
+function extractRef(text: string): string | null {
+  const m = text.match(REF_RE);
+  return m ? m[1]!.toUpperCase() : null;
+}
+
+interface ParsedTravelDetails {
+  bookingRef: string | null;
+  flightNumber: string | null;
+  provider: string | null;
+  via: ViaStop[];
+  notes: string | null;
+}
+
+export function parseTravelDetails(
+  details: string | null,
+  notesField: string | null,
+  type: string | null,
+  from: string,
+  to: string,
+): ParsedTravelDetails {
+  const detailsText = details ?? "";
+  const notesText = notesField ?? "";
+
+  const detailsLines = detailsText
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0);
+  const notesLines = notesText
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0);
+  const allLines = [...detailsLines, ...notesLines];
+
+  // Booking ref: prefer "Ref XXX", fall back to a notes line that's just a single A-Z0-9 token.
+  let bookingRef = extractRef(detailsText) ?? extractRef(notesText);
+  if (!bookingRef) {
+    const standalone = notesLines.find((l) => /^[A-Z0-9]{5,}$/.test(l));
+    if (standalone) bookingRef = standalone;
+  }
+
+  // Legs: lines matching "X > Y [FLIGHT]" — only meaningful for flights.
+  const isFlight = type?.toLowerCase() === "flight";
+  const via: ViaStop[] = [];
+  const legFlights: string[] = [];
+  if (isFlight) {
+    const legLineRe = new RegExp(
+      `^([A-Za-z][A-Za-z\\s]+?)\\s*(?:>|→)\\s*([A-Za-z][A-Za-z\\s]+?)(?:\\s+(${FLIGHT_CODE}))?$`,
+    );
+    const legs: { from: string; to: string; flight: string | null }[] = [];
+    for (const line of detailsLines) {
+      const m = line.match(legLineRe);
+      if (!m) continue;
+      legs.push({
+        from: m[1]!.trim(),
+        to: m[2]!.trim(),
+        flight: m[3] ? normalizeFlightCode(m[3]) : null,
+      });
+    }
+    if (legs.length >= 2) {
+      for (let i = 0; i < legs.length - 1; i++) {
+        via.push({
+          location: legs[i]!.to,
+          arrivalTime: null,
+          departureTime: null,
+          flightNumber: legs[i + 1]!.flight,
+        });
+      }
+    }
+    for (const l of legs) {
+      if (l.flight) legFlights.push(l.flight);
+    }
+  }
+
+  // Flight number: prefer the first leg's flight, else "Flight XXX" line, else a bare flight code line.
+  let flightNumber: string | null = legFlights[0] ?? null;
+  if (!flightNumber && isFlight) {
+    for (const line of allLines) {
+      const m = line.match(FLIGHT_LINE_RE);
+      if (m) {
+        flightNumber = normalizeFlightCode(m[1]!);
+        break;
+      }
+      const b = line.match(FLIGHT_BARE_LINE_RE);
+      if (b) {
+        flightNumber = normalizeFlightCode(b[1]!);
+        break;
+      }
+    }
+  }
+
+  const provider = airlineFromFlight(flightNumber);
+
+  // Build cleaned notes: drop lines that we already extracted as structured data.
+  const dropLine = (l: string): boolean => {
+    if (REF_RE.test(l)) return true;
+    if (/^[A-Z0-9]{5,}$/.test(l) && l === bookingRef) return true;
+    if (/^Flight$/i.test(l)) return true;
+    if (FLIGHT_LINE_RE.test(l)) return true;
+    if (isFlight && /^[A-Za-z][A-Za-z\s]+?\s*(?:>|→)\s*[A-Za-z]/.test(l)) return true;
+    return false;
+  };
+  const cleanedDetails = detailsLines.filter((l) => !dropLine(l)).join("\n").trim();
+  const cleanedNotes = notesLines.filter((l) => !dropLine(l)).join("\n").trim();
+  const notes =
+    [cleanedDetails, cleanedNotes].filter((s) => s.length > 0).join("\n").trim() || null;
+
+  // suppress unused warning for from/to (kept for future use)
+  void from;
+  void to;
+
+  return { bookingRef, flightNumber, provider, via, notes };
+}
+
 export function parseTravelCsv(
   filePath: string,
   year: number,
@@ -127,6 +275,14 @@ export function parseTravelCsv(
       continue;
     }
     const arr = arrival ? parseDateTimeLabel(arrival, year) : null;
+    const type = strOrNull(row.Type);
+    const parsed = parseTravelDetails(
+      strOrNull(row.Details),
+      strOrNull(row.Notes),
+      type,
+      from,
+      to,
+    );
     activities.push({
       date: dep.date,
       location: from,
@@ -136,13 +292,17 @@ export function parseTravelCsv(
       openingHours: null,
       bookingTime: dep.time,
       arrivalTime: arr?.time ?? null,
-      bookingRef: null,
-      transportType: strOrNull(row.Type),
+      arrivalDate: arr?.date ?? null,
+      bookingRef: parsed.bookingRef,
+      transportType: type,
       startLocation: from,
       endLocation: to,
+      flightNumber: parsed.flightNumber,
+      provider: parsed.provider,
+      via: parsed.via,
       requiresTicket: false,
       ticketPurchased: false,
-      notes: null,
+      notes: parsed.notes,
     });
   }
 

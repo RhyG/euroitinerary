@@ -21,3 +21,26 @@ export function formatDayPill(iso: string): { weekday: string; day: string } {
   return { weekday: format(d, "EEE"), day: format(d, "d") };
 }
 
+export function formatDayMedium(iso: string): string {
+  return format(parseISO(iso), "EEE d MMM");
+}
+
+export function formatDuration(
+  depDate: string,
+  depTime: string | null,
+  arrDate: string | null,
+  arrTime: string | null,
+): string | null {
+  if (!depTime || !arrTime) return null;
+  const start = parseISO(`${depDate}T${depTime}`);
+  const arrIso = arrDate ?? depDate;
+  const end = parseISO(`${arrIso}T${arrTime}`);
+  let mins = Math.round((end.getTime() - start.getTime()) / 60000);
+  if (mins < 0) mins += 24 * 60; // assume same-day next day if arrival before departure
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  if (h === 0) return `${m}m`;
+  if (m === 0) return `${h}h`;
+  return `${h}h ${m}m`;
+}
+

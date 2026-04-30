@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import useEmblaCarousel from "embla-carousel-react";
 import { eachDayOfInterval, format, parseISO } from "date-fns";
-import { LogOut, Plus } from "lucide-react";
+import { LogOut, Plane, Plus } from "lucide-react";
 import { api } from "../lib/api";
 import { DayPanel } from "../components/DayPanel";
 import { TabStrip } from "../components/TabStrip";
@@ -120,13 +120,22 @@ export function DaysScreen() {
           <div className="text-xs uppercase tracking-widest text-stone-500">
             Eurosummer
           </div>
-          <button
-            onClick={() => logout.mutate()}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-stone-500 hover:text-stone-800"
-            aria-label="Log out"
-          >
-            <LogOut size={16} />
-          </button>
+          <div className="flex items-center gap-1">
+            <Link
+              to="/travel"
+              className="flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-stone-600 hover:bg-stone-100 hover:text-stone-800"
+            >
+              <Plane size={13} />
+              Travel
+            </Link>
+            <button
+              onClick={() => logout.mutate()}
+              className="flex h-8 w-8 items-center justify-center rounded-full text-stone-500 hover:text-stone-800"
+              aria-label="Log out"
+            >
+              <LogOut size={16} />
+            </button>
+          </div>
         </div>
         <TabStrip
           days={days}

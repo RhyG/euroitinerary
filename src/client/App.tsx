@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api, ApiError } from "./lib/api";
 import { LoginScreen } from "./routes/Login";
 import { DaysScreen } from "./routes/Days";
+import { TravelScreen } from "./routes/Travel";
 import { useEffect } from "react";
 
 export function App() {
@@ -49,6 +50,12 @@ export function App() {
         path="/day/:date"
         element={
           authed ? <DaysScreen /> : <Navigate to="/login" replace />
+        }
+      />
+      <Route
+        path="/travel"
+        element={
+          authed ? <TravelScreen /> : <Navigate to="/login" replace />
         }
       />
       <Route path="*" element={<Navigate to="/" replace />} />
