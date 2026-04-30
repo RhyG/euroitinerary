@@ -14,7 +14,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Clock, ExternalLink, Home, List, Map as MapIcon, Pencil } from "lucide-react";
+import { ExternalLink, Home, List, Map as MapIcon, Pencil } from "lucide-react";
 import type { Accommodation, Activity, Day } from "@shared/types";
 import { ActivityCard } from "./ActivityCard";
 import { ActivitySheet } from "./ActivitySheet";
@@ -116,33 +116,6 @@ export function DayPanel({ day, today }: Props) {
     reorder.mutate(next);
   }
 
-  function sortByTime() {
-    const groups = new Map<string | null, string[]>();
-    let lastTimedId: string | null = null;
-    for (const a of ordered) {
-      if (a.bookingTime) {
-        lastTimedId = a.id;
-      } else {
-        const list = groups.get(lastTimedId) ?? [];
-        list.push(a.id);
-        groups.set(lastTimedId, list);
-      }
-    }
-    const timedSorted = ordered
-      .filter((a) => a.bookingTime)
-      .sort((a, b) => a.bookingTime!.localeCompare(b.bookingTime!));
-    const next: string[] = [];
-    for (const id of groups.get(null) ?? []) next.push(id);
-    for (const t of timedSorted) {
-      next.push(t.id);
-      for (const id of groups.get(t.id) ?? []) next.push(id);
-    }
-    setOrderedIds(next);
-    reorder.mutate(next);
-  }
-
-  const timedCount = day.activities.filter((a) => a.bookingTime).length;
-
   return (
     <div className="px-4 pb-32 pt-4">
       <div className="mb-4">
@@ -195,24 +168,14 @@ export function DayPanel({ day, today }: Props) {
             </button>
           )}
           <div className="flex items-center gap-1.5">
-            {view === "list" && timedCount >= 2 && (
-              <button
-                type="button"
-                onClick={sortByTime}
-                className="flex items-center gap-1 rounded-full bg-stone-200 px-2.5 py-0.5 text-[11px] font-medium text-stone-700 active:bg-stone-300"
-              >
-                <Clock size={11} />
-                Sort by time
-              </button>
-            )}
             {day.activities.length > 0 && (
               <button
                 type="button"
                 onClick={() => setView(view === "list" ? "map" : "list")}
                 aria-label={view === "list" ? "Show map" : "Show list"}
-                className="flex items-center gap-1 rounded-full bg-stone-200 px-2.5 py-0.5 text-[11px] font-medium text-stone-700 active:bg-stone-300"
+                className="flex items-center gap-1.5 rounded-full bg-accent px-3 py-1.5 text-xs font-semibold text-white shadow-sm shadow-accent/30 transition active:scale-95"
               >
-                {view === "list" ? <MapIcon size={11} /> : <List size={11} />}
+                {view === "list" ? <MapIcon size={14} /> : <List size={14} />}
                 {view === "list" ? "Map" : "List"}
               </button>
             )}
